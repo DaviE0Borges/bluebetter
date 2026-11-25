@@ -1,0 +1,21 @@
+// APIs do Windows geradas pelo CsWin32 a partir do metadado oficial (win32metadata).
+// Nada de GUID, vtable ou constante escrita à mão: tudo sai daqui.
+
+// Core Audio: endpoints e topologia
+MMDeviceEnumerator
+IMMDeviceEnumerator
+IDeviceTopology
+IConnector
+DEVICE_STATE
+STGM
+PKEY_Device_FriendlyName
+DEVPKEY_Device_ContainerId
+PropVariantToStringAlloc
+PropVariantClear
+CoTaskMemFree
+
+// Kernel Streaming: comando de conectar/desconectar do driver de áudio Bluetooth
+IKsControl
+KSPROPSETID_BtAudio
+KSPROPERTY_BTAUDIO
+KSPROPERTY_TYPE_GET

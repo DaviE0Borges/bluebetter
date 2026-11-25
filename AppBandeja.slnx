@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/spike/">
+    <Project Path="spike/Spike.Cli/Spike.Cli.csproj" />
+  </Folder>
+</Solution>
