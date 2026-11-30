@@ -8,13 +8,13 @@ internal sealed class FakeAudio : IAudioSystem
 
     public List<AudioDevice> Devices { get; } =
     [
-        new("a", "Fones", AudioFlow.Output, [AudioUsage.General]),
-        new("b", "Caixa", AudioFlow.Output, []),
+        new("a", "Headphones", AudioFlow.Output, [AudioUsage.General]),
+        new("b", "Speaker", AudioFlow.Output, []),
     ];
 
     public int Requests { get; private set; }
 
-    /// <summary>False imita o driver que responde "ok" sem fazer nada.</summary>
+    /// <summary>False mimics the driver that answers "ok" and does nothing.</summary>
     public bool Obeys { get; init; } = true;
 
     public IReadOnlyList<AudioDevice> ReadDevices() => [.. Devices];
@@ -34,14 +34,14 @@ internal sealed class FakeWireless : IWirelessSystem
 {
     public List<WirelessDevice> Devices { get; } =
     [
-        new("fone", "Fone", DeviceKind.Headphones, true, true, 60),
+        new("headset", "Headset", DeviceKind.Headphones, true, true, 60),
         new("mouse", "Mouse", DeviceKind.Mouse, false, false, null),
-        new("caixa", "Caixa", DeviceKind.Speaker, false, true, null),
+        new("speaker", "Speaker", DeviceKind.Speaker, false, true, null),
     ];
 
     public List<(string Id, bool IsConnected)> Requests { get; } = [];
 
-    /// <summary>Quantas conferências até o aparelho ficar pronto; null = nunca.</summary>
+    /// <summary>How many checks until the device is ready; null means never.</summary>
     public int? SettlesAfter { get; init; } = 0;
 
     public int Concurrent { get; private set; }
@@ -71,11 +71,11 @@ internal sealed class FakePairing(FakeWireless wireless) : IPairingSystem
 
     public event EventHandler<PairingPrompt>? Prompted;
 
-    public Discovery Discovery { get; private set; } = new(false, [new("novo", "Novo", DeviceKind.Headphones)]);
+    public Discovery Discovery { get; private set; } = new(false, [new("new", "New", DeviceKind.Headphones)]);
 
     public PairingOutcome Outcome { get; init; } = PairingOutcome.Paired;
 
-    /// <summary>False imita o sistema que aceita o pedido e não remove.</summary>
+    /// <summary>False mimics the system that accepts the request and removes nothing.</summary>
     public bool Obeys { get; init; } = true;
 
     public List<string> Requests { get; } = [];
@@ -91,7 +91,7 @@ internal sealed class FakePairing(FakeWireless wireless) : IPairingSystem
         return Task.FromResult(Outcome);
     }
 
-    public void AnswerPrompt(bool isAccepted) => Requests.Add($"resposta {isAccepted}");
+    public void AnswerPrompt(bool isAccepted) => Requests.Add($"answer {isAccepted}");
 
     public Task RequestUnpairAsync(WirelessDevice device, CancellationToken ct)
     {
@@ -116,7 +116,7 @@ internal sealed class FakeStartup : IStartup
     public bool IsEnabled { get; set; }
 }
 
-/// <summary>Relógio que pula as esperas na hora, para testar prazos sem dormir.</summary>
+/// <summary>Clock that skips waits instantly, to test deadlines without sleeping.</summary>
 internal sealed class SkippingClock : TimeProvider
 {
     private long _ticks;

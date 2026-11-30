@@ -26,7 +26,7 @@
     <Content Include="$(UiDist)**" LinkBase="ui" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- O pacote do WebView2 referencia WPF mesmo num projeto só WinForms. -->
+  <!-- The WebView2 package references WPF even in a WinForms-only project. -->
   <Target Name="DropUnusedWpf" AfterTargets="ResolvePackageAssets" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
       <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
@@ -34,7 +34,7 @@
   </Target>
 
   <Target Name="RequireUi" BeforeTargets="BeforeBuild">
-    <Error Condition="!Exists('$(UiDist)index.html')" Text="Painel não compilado. Rode 'npm ci' e 'npm run build' na pasta ui." />
+    <Error Condition="!Exists('$(UiDist)index.html')" Text="Panel not built. Run 'npm ci' and 'npm run build' in the ui folder." />
   </Target>
 
 </Project>

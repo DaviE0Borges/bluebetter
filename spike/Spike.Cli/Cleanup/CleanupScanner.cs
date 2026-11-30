@@ -4,8 +4,8 @@ using Windows.Devices.Enumeration;
 
 namespace Spike.Cli.Cleanup;
 
-/// <param name="LastSeen">Null quando o Windows não informa; nesse caso nunca vira candidato.</param>
-/// <param name="KeepReason">Motivo para não sugerir a remoção, ou null se for candidato.</param>
+/// <param name="LastSeen">Null when Windows does not report it; in that case it never becomes a candidate.</param>
+/// <param name="KeepReason">Reason not to suggest removal, or null if it is a candidate.</param>
 internal sealed record CleanupItem(string Name, string Id, DateTime? LastSeen, string? KeepReason);
 
 internal sealed record CleanupReport(
@@ -13,7 +13,7 @@ internal sealed record CleanupReport(
     IReadOnlyList<CleanupItem> PairedBluetooth,
     IReadOnlyList<string> OrphanAudioIds);
 
-/// <summary>Levanta o que poderia ser limpo. Só lê; não remove nada.</summary>
+/// <summary>Finds what could be cleaned up. Read-only; removes nothing.</summary>
 internal static class CleanupScanner
 {
     private const string ContainerIdProperty = "System.Devices.ContainerId";
@@ -38,21 +38,21 @@ internal static class CleanupScanner
             }
 
             var keep = node.ContainerId is { } id && pairedByContainer.TryGetValue(id, out var owner)
-                ? $"pertence a '{owner}', que está pareado"
+                ? $"belongs to '{owner}', which is paired"
                 : KeepByDate(node.LastArrival, limit);
             absent.Add(new CleanupItem(node.Name ?? endpoint.Name, endpoint.Id, node.LastArrival, keep));
         }
 
         var lastConnected = await ReadLastConnectedAsync(settings, ct);
 
-        // Clássico e BLE do mesmo aparelho contam juntos: um recente protege o outro.
+        // Classic and BLE sides of one device count together: a recent one protects the other.
         var bluetooth = paired
             .GroupBy(d => d.ContainerId?.ToString() ?? d.Id)
             .Select(group =>
             {
                 var device = group.First();
                 DateTime? seen = device.ContainerId is { } id && lastConnected.TryGetValue(id, out var date) ? date : null;
-                var keep = group.Any(d => d.IsConnected) ? "conectado agora" : KeepByDate(seen, limit);
+                var keep = group.Any(d => d.IsConnected) ? "connected now" : KeepByDate(seen, limit);
                 return new CleanupItem(device.Name, device.Address, seen, keep);
             });
 
@@ -64,8 +64,8 @@ internal static class CleanupScanner
 
     private static string? KeepByDate(DateTime? seen, DateTime limit) => seen switch
     {
-        null => "sem data de uso",
-        { } date when date > limit => "uso recente",
+        null => "no usage date",
+        { } date when date > limit => "used recently",
         _ => null,
     };
 
@@ -84,7 +84,7 @@ internal static class CleanupScanner
                 continue;
             }
 
-            // O driver grava a hora local como se fosse UTC; converter de novo deslocaria o fuso.
+            // The driver writes local time as if it were UTC; converting again would shift it.
             var local = DateTime.SpecifyKind(raw.UtcDateTime, DateTimeKind.Local);
             if (!latest.TryGetValue(id, out var current) || local > current)
             {

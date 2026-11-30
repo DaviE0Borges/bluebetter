@@ -6,7 +6,7 @@ using Windows.Storage.Streams;
 
 namespace BlueBetter.Windows;
 
-/// <param name="reportProblem">Falha ao ler um aparelho: ele continua na lista, só sem aquela informação.</param>
+/// <param name="reportProblem">A device could not be fully read: it stays on the list, just without that detail.</param>
 public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?, string> reportProblem) : IWirelessSystem
 {
     private const string AepContainerId = "System.Devices.Aep.ContainerId";
@@ -47,7 +47,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
     public async Task RequestConnectionAsync(WirelessDevice device, bool isConnected, CancellationToken ct)
     {
         var pairing = await FindClassicAsync(device.Id, ct)
-            ?? throw new InvalidOperationException("O aparelho não está mais pareado.");
+            ?? throw new InvalidOperationException("The device is no longer paired.");
 
         if (!isConnected)
         {
@@ -56,7 +56,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
         }
 
         BluetoothAudio.RequestConnect(pairing.ContainerId
-            ?? throw new InvalidOperationException("O Windows não informou o ContainerId do aparelho."));
+            ?? throw new InvalidOperationException("Windows did not report the device's ContainerId."));
     }
 
     public async Task<bool> IsSettledAsync(WirelessDevice device, bool isConnected, CancellationToken ct)
@@ -67,7 +67,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
             return false;
         }
 
-        // O link sobe antes do áudio; conectado de verdade é quando já dá para tocar som.
+        // The link comes up before the audio; it is only really connected once it can play sound.
         return !isConnected || (pairing.ContainerId is { } id && BluetoothAudio.HasActiveOutput(id));
     }
 
@@ -85,7 +85,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
             using var device = await BluetoothDevice.FromIdAsync(info.Id).AsTask(ct);
             if (device is null)
             {
-                reportProblem(null, "O Windows não abriu um aparelho Bluetooth pareado.");
+                reportProblem(null, "Windows could not open a paired Bluetooth device.");
                 continue;
             }
 
@@ -106,7 +106,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
             using var device = await BluetoothLEDevice.FromIdAsync(info.Id).AsTask(ct);
             if (device is null)
             {
-                reportProblem(null, "O Windows não abriu um aparelho Bluetooth LE pareado.");
+                reportProblem(null, "Windows could not open a paired Bluetooth LE device.");
                 continue;
             }
 
@@ -122,13 +122,13 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
     internal static async Task<DeviceInformationCollection> FindPairedAsync(string selector, CancellationToken ct) =>
         await DeviceInformation.FindAllAsync(selector, [AepContainerId], DeviceInformationKind.AssociationEndpoint).AsTask(ct);
 
-    /// <summary>Clássico e BLE do mesmo aparelho têm a mesma chave.</summary>
+    /// <summary>Classic and BLE sides of the same device share a key.</summary>
     internal static string ReadKey(DeviceInformation info) => ReadContainer(info)?.ToString() ?? info.Id;
 
     private static Guid? ReadContainer(DeviceInformation info) =>
         info.Properties.TryGetValue(AepContainerId, out var value) && value is Guid id ? id : null;
 
-    /// <summary>O que o Windows guarda em cada parte do aparelho, reunido por aparelho.</summary>
+    /// <summary>What Windows stores on each part of a device, gathered per device.</summary>
     private sealed record NodeFacts(int? Battery, DateTimeOffset? LastConnected);
 
     private async Task<Dictionary<Guid, NodeFacts>> ReadNodeFactsAsync(CancellationToken ct)
@@ -156,7 +156,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            reportProblem(exception, "Falha ao ler o que o Windows guarda sobre os aparelhos.");
+            reportProblem(exception, "Failed to read what Windows stores about the devices.");
         }
 
         return facts;
@@ -182,17 +182,17 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
             return null;
         }
 
-        // O driver grava a hora local como se fosse UTC; converter de novo deslocaria o fuso.
+        // The driver writes local time as if it were UTC; converting again would shift it.
         return new DateTimeOffset(DateTime.SpecifyKind(raw.UtcDateTime, DateTimeKind.Local));
     }
 
-    // Clássico e BLE do mesmo aparelho têm datas separadas; vale a mais recente.
+    // Classic and BLE sides have separate dates; the latest one wins.
     private static DateTimeOffset? Latest(DateTimeOffset? first, DateTimeOffset? second) =>
         first is null || second > first ? second ?? first : first;
 
     private async Task<int?> ReadGattBatteryAsync(BluetoothLEDevice device, CancellationToken ct)
     {
-        // Sem cache, a leitura tentaria acordar um aparelho desconectado.
+        // Uncached, the read would try to wake a disconnected device.
         var mode = device.ConnectionStatus == BluetoothConnectionStatus.Connected
             ? BluetoothCacheMode.Uncached
             : BluetoothCacheMode.Cached;
@@ -225,7 +225,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            reportProblem(exception, "Falha ao ler a bateria por GATT.");
+            reportProblem(exception, "Failed to read the battery over GATT.");
         }
 
         return null;

@@ -18,13 +18,13 @@ internal static class BatteryCommand
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // Uma fonte quebrada não esconde as outras, mas o comando termina com erro.
+                // One broken source does not hide the others, but the command ends with an error.
                 failed = true;
-                Console.Error.WriteLine($"erro em {provider.GetType().Name}: {ex}");
+                Console.Error.WriteLine($"error in {provider.GetType().Name}: {ex}");
             }
         }
 
-        // Um aparelho dual mode é pareado duas vezes (clássico e BLE) com o mesmo ContainerId.
+        // A dual-mode device is paired twice (classic and BLE) with the same ContainerId.
         foreach (var group in devices.GroupBy(d => d.ContainerId?.ToString() ?? d.Id))
         {
             var device = group.First();
@@ -34,9 +34,9 @@ internal static class BatteryCommand
                 .Select(r => $"{r.Percent}% ({r.Source})")
                 .Distinct());
 
-            var state = connected ? "conectado" : "pareado";
+            var state = connected ? "connected" : "paired";
             var text = values.Length > 0 ? values : "—";
-            var note = values.Length > 0 && !connected ? "  [última conhecida]" : "";
+            var note = values.Length > 0 && !connected ? "  [last known]" : "";
             Console.WriteLine($"{state,-10} {device.Address}  {device.Name}: {text}{note}");
         }
 

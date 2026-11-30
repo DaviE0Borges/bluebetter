@@ -7,8 +7,8 @@ using Windows.Win32.Devices.Bluetooth;
 namespace BlueBetter.Windows;
 
 /// <summary>
-/// Derruba a conexão direto no rádio, sem desparear. O pedido pelo driver de áudio não serve:
-/// no teste com Intel Smart Sound ele respondia "ok" e o aparelho continuava conectado.
+/// Drops the connection at the radio, without unpairing. Asking the audio driver is not enough:
+/// tested with Intel Smart Sound, it answered "ok" and the device stayed connected.
 /// </summary>
 internal static class BluetoothRadio
 {
@@ -26,7 +26,7 @@ internal static class BluetoothRadio
             throw new Win32Exception(error);
         }
 
-        // Com mais de um adaptador, só o rádio dono da conexão aceita o comando.
+        // With more than one adapter, only the radio that owns the connection accepts the command.
         int lastError;
         do
         {

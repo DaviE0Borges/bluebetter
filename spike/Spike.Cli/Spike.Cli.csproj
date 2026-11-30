@@ -1,16 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Protótipo do M0: código descartável para provar as APIs arriscadas.
-    O que funcionar migra para src/App.Windows no M1.
+    Prototype: throwaway code to prove the risky APIs before building the app.
+    What works moves to src/BlueBetter.Windows.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- TFM com versão do Windows SDK libera as APIs WinRT (Windows.Devices.*). -->
+    <!-- A TFM with a Windows SDK version unlocks the WinRT APIs (Windows.Devices.*). -->
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <AssemblyName>spike</AssemblyName>
-    <!-- CsWin32 gera ponteiros para structs nativas (PROPVARIANT, KSPROPERTY). -->
+    <!-- CsWin32 generates pointers to native structs (PROPVARIANT, KSPROPERTY). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Spike.Cli</RootNamespace>
   </PropertyGroup>

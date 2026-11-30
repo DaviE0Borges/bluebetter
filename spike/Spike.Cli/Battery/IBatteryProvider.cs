@@ -2,12 +2,12 @@ using Spike.Cli.Bluetooth;
 
 namespace Spike.Cli.Battery;
 
-/// <param name="Device">Dispositivo a que a leitura pertence.</param>
-/// <param name="Percent">0 a 100.</param>
-/// <param name="Source">De onde veio o valor (GATT, Windows...).</param>
+/// <param name="Device">Device the reading belongs to.</param>
+/// <param name="Percent">0 to 100.</param>
+/// <param name="Source">Where the value came from (GATT, Windows...).</param>
 internal sealed record BatteryReading(PairedDevice Device, int Percent, string Source);
 
-/// <summary>Uma fonte de bateria. Suportar um tipo novo de dispositivo = uma implementação nova.</summary>
+/// <summary>A battery source. Supporting a new kind of device means a new implementation.</summary>
 internal interface IBatteryProvider
 {
     Task<IReadOnlyList<BatteryReading>> ReadAsync(IReadOnlyList<PairedDevice> devices, CancellationToken ct);

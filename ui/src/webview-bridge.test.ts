@@ -18,12 +18,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('contrato com o aplicativo', () => {
-  it('aceita toda mensagem que o aplicativo envia, sem perder campos', () => {
+describe('contract with the app', () => {
+  it('accepts every message the app sends, losing no fields', () => {
     expect(messages.map((message) => messageSchema.parse(message))).toEqual(messages)
   })
 
-  it('envia os pedidos exatamente como o aplicativo lê', () => {
+  it('sends requests exactly as the app reads them', () => {
     const { host, sent } = createHost()
     const bridge = createWebViewBridge(host)
     void bridge.readPanel()
@@ -38,8 +38,8 @@ describe('contrato com o aplicativo', () => {
   })
 })
 
-describe('respostas', () => {
-  it('entrega cada resposta ao seu pedido, mesmo fora de ordem', async () => {
+describe('replies', () => {
+  it('matches each reply to its request, even out of order', async () => {
     const { host, receive } = createHost()
     const bridge = createWebViewBridge(host)
     const first = bridge.switchDefault('a', 'general')
@@ -50,23 +50,23 @@ describe('respostas', () => {
     await expect(first).rejects.toThrow('notConfirmed')
   })
 
-  it('falha quando o aplicativo não responde', async () => {
+  it('fails when the app does not respond', async () => {
     vi.useFakeTimers()
     const { host } = createHost()
-    const reading = expect(createWebViewBridge(host).readPanel()).rejects.toThrow('não respondeu')
+    const reading = expect(createWebViewBridge(host).readPanel()).rejects.toThrow('did not respond')
     await vi.advanceTimersByTimeAsync(90_000)
     await reading
   })
 
-  it('registra e ignora mensagem fora do contrato', () => {
+  it('logs and ignores a message outside the contract', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { host, receive } = createHost()
     createWebViewBridge(host)
-    receive({ type: 'apagarTudo' })
+    receive({ type: 'eraseEverything' })
     expect(log).toHaveBeenCalledOnce()
   })
 
-  it('avisa quando os dispositivos mudam', () => {
+  it('notifies when the devices change', () => {
     const { host, receive } = createHost()
     const events = { changed: vi.fn(), discovery: vi.fn(), pairingPrompt: vi.fn() }
     createWebViewBridge(host).subscribe(events)

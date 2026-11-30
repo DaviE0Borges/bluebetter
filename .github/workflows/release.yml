@@ -1,6 +1,6 @@
 name: release
 
-# Uma tag v1.2.3 gera o instalador e um rascunho de release; publicar é sempre manual.
+# A v1.2.3 tag builds the installer and a draft release; publishing is always manual.
 on:
   push:
     tags: ['v*.*.*']
@@ -33,7 +33,7 @@ jobs:
           path: artifacts/installer
           if-no-files-found: error
 
-  # Separado para que só este passo, que não executa código do projeto, possa escrever no repositório.
+  # Separate so that only this step, which runs no project code, can write to the repository.
   draft:
     needs: pack
     runs-on: ubuntu-latest

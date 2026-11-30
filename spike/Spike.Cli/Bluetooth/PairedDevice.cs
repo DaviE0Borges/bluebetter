@@ -2,18 +2,18 @@ namespace Spike.Cli.Bluetooth;
 
 public enum BluetoothTransport
 {
-    /// <summary>Bluetooth clássico (BR/EDR): fones, caixas de som, controles.</summary>
+    /// <summary>Classic Bluetooth (BR/EDR): headphones, speakers, gamepads.</summary>
     Classic,
 
-    /// <summary>Bluetooth Low Energy: a maioria dos mouses e teclados modernos.</summary>
+    /// <summary>Bluetooth Low Energy: most modern mice and keyboards.</summary>
     LowEnergy,
 }
 
-/// <summary>Um dispositivo pareado com o PC, como o Windows o enxerga agora.</summary>
-/// <param name="Id">ID do Windows, usado pelos próximos comandos (connect, battery).</param>
-/// <param name="Address">Endereço MAC no formato AA:BB:CC:DD:EE:FF.</param>
-/// <param name="Category">Tipo legível (ex.: "Headphones", "Gamepad"), ou o código cru se desconhecido.</param>
-/// <param name="ContainerId">Agrupa tudo que o Windows sabe do mesmo aparelho (Bluetooth, áudio, HID).</param>
+/// <summary>A device paired with the PC, as Windows sees it now.</summary>
+/// <param name="Id">Windows id, used by the other commands (connect, battery).</param>
+/// <param name="Address">MAC address formatted as AA:BB:CC:DD:EE:FF.</param>
+/// <param name="Category">Readable kind (e.g. "Headphones", "Gamepad"), or the raw code if unknown.</param>
+/// <param name="ContainerId">Groups everything Windows knows about one device (Bluetooth, audio, HID).</param>
 public sealed record PairedDevice(
     string Id,
     string Name,

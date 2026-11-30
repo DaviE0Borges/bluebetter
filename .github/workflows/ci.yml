@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Em Linux de propósito: prova que o núcleo não depende do Windows.
+  # On Linux on purpose: it proves the core does not depend on Windows.
   core:
     runs-on: ubuntu-latest
     timeout-minutes: 10

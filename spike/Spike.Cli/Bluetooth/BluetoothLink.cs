@@ -8,9 +8,9 @@ using Windows.Win32.Devices.Bluetooth;
 namespace Spike.Cli.Bluetooth;
 
 /// <summary>
-/// Derruba a conexão de um dispositivo direto no rádio, sem desparear. Vale para qualquer tipo clássico.
-/// Necessário porque drivers de áudio com offload (ex.: Intel Smart Sound) aceitam o pedido
-/// de desconexão do Kernel Streaming sem encerrar a conexão.
+/// Drops a device's connection at the radio, without unpairing. Works for any classic device.
+/// Needed because offloaded audio drivers (e.g. Intel Smart Sound) accept the Kernel
+/// Streaming disconnect request without ending the connection.
 /// </summary>
 internal static class BluetoothLink
 {
@@ -27,10 +27,10 @@ internal static class BluetoothLink
         {
             var error = Marshal.GetLastPInvokeError();
             radio.Dispose();
-            throw new Win32Exception(error, "Nenhum rádio Bluetooth disponível.");
+            throw new Win32Exception(error, "No Bluetooth radio available.");
         }
 
-        // Com mais de um adaptador, só o rádio dono da conexão aceita o comando.
+        // With more than one adapter, only the radio that owns the connection accepts the command.
         int lastError;
         do
         {

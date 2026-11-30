@@ -2,19 +2,19 @@ using System.Text.Json;
 
 namespace Spike.Cli;
 
-/// <param name="DisconnectIoctl">IOCTL_BTH_DISCONNECT_DEVICE (bthioctl.h), ausente do metadado do CsWin32.</param>
+/// <param name="DisconnectIoctl">IOCTL_BTH_DISCONNECT_DEVICE (bthioctl.h), missing from the CsWin32 metadata.</param>
 internal sealed record BluetoothSettings(uint DisconnectIoctl);
 
 internal sealed record BatterySettings(IReadOnlyList<string> PnpProperties);
 
-/// <summary>Identidade da IPolicyConfig e posição de SetDefaultEndpoint na vtable (contando IUnknown).</summary>
+/// <summary>Identity of IPolicyConfig and the vtable slot of SetDefaultEndpoint (counting IUnknown).</summary>
 internal sealed record PolicyConfigSettings(Guid ClassId, Guid InterfaceId, int SetDefaultEndpointSlot);
 
-/// <param name="StaleAfterDays">Sem uso há mais dias que isso, vira candidato.</param>
-/// <param name="LastConnectedProperty">Última conexão Bluetooth; propriedade ausente do metadado do CsWin32.</param>
+/// <param name="StaleAfterDays">Unused for more days than this, it becomes a candidate.</param>
+/// <param name="LastConnectedProperty">Last Bluetooth connection; property missing from the CsWin32 metadata.</param>
 internal sealed record CleanupSettings(int StaleAfterDays, string LastConnectedProperty);
 
-/// <summary>Valores do Windows que o metadado do CsWin32 não fornece; por isso ficam em configuração.</summary>
+/// <summary>Windows values the CsWin32 metadata does not provide, kept in settings instead.</summary>
 internal sealed record SpikeSettings(BluetoothSettings Bluetooth, BatterySettings Battery, PolicyConfigSettings PolicyConfig, CleanupSettings Cleanup)
 {
     private const string FileName = "spike.settings.json";
@@ -29,6 +29,6 @@ internal sealed record SpikeSettings(BluetoothSettings Bluetooth, BatterySetting
     {
         await using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, FileName));
         return await JsonSerializer.DeserializeAsync<SpikeSettings>(stream, JsonOptions, ct)
-            ?? throw new InvalidDataException($"{FileName} está vazio.");
+            ?? throw new InvalidDataException($"{FileName} is empty.");
     }
 }

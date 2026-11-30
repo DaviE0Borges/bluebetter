@@ -71,20 +71,20 @@ export const DEFAULT_PREFERENCES: Preferences = {
   startWithSystem: false,
 }
 
-/** Avisos que chegam sem o painel pedir. */
+/** Notifications the panel did not ask for. */
 export type BridgeEvents = {
   changed: () => void
   discovery: (discovery: Discovery) => void
   pairingPrompt: (prompt: PairingPrompt) => void
 }
 
-/** Tudo que o painel pede ao sistema operacional. Cada plataforma fornece a sua. */
+/** Everything the panel asks of the operating system. Each platform provides its own. */
 export type Bridge = {
   isDemo: boolean
   subscribe: (events: BridgeEvents) => void
-  /** Dados vindos de fora do TypeScript: validados por panelSchema antes do uso. */
+  /** Data from outside TypeScript: validated by panelSchema before use. */
   readPanel: () => Promise<unknown>
-  /** As mudanças resolvem só depois de o sistema confirmar. */
+  /** Changes resolve only after the system confirms them. */
   switchDefault: (deviceId: string, usage: AudioUsage) => Promise<void>
   setConnected: (deviceId: string, isConnected: boolean) => Promise<void>
   savePreferences: (preferences: Preferences) => Promise<void>

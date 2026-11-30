@@ -5,7 +5,7 @@ using Windows.Storage.Streams;
 
 namespace Spike.Cli.Battery;
 
-/// <summary>Serviço de bateria padrão do Bluetooth LE.</summary>
+/// <summary>Standard Bluetooth LE battery service.</summary>
 internal sealed class GattBatteryProvider : IBatteryProvider
 {
     public async Task<IReadOnlyList<BatteryReading>> ReadAsync(IReadOnlyList<PairedDevice> devices, CancellationToken ct)
@@ -24,7 +24,7 @@ internal sealed class GattBatteryProvider : IBatteryProvider
 
     private static async Task<int?> ReadPercentAsync(PairedDevice paired, CancellationToken ct)
     {
-        // Leitura sem cache tentaria acordar um dispositivo desconectado.
+        // An uncached read would try to wake a disconnected device.
         var mode = paired.IsConnected ? BluetoothCacheMode.Uncached : BluetoothCacheMode.Cached;
 
         using var device = await BluetoothLEDevice.FromIdAsync(paired.Id).AsTask(ct);
@@ -36,7 +36,7 @@ internal sealed class GattBatteryProvider : IBatteryProvider
         var services = await device.GetGattServicesForUuidAsync(GattServiceUuids.Battery, mode).AsTask(ct);
         if (services.Status != GattCommunicationStatus.Success)
         {
-            Console.Error.WriteLine($"aviso: GATT de '{paired.Name}' respondeu {services.Status}");
+            Console.Error.WriteLine($"warning: GATT of '{paired.Name}' answered {services.Status}");
             return null;
         }
 
@@ -47,7 +47,7 @@ internal sealed class GattBatteryProvider : IBatteryProvider
                 var found = await service.GetCharacteristicsForUuidAsync(GattCharacteristicUuids.BatteryLevel, mode).AsTask(ct);
                 if (found.Status != GattCommunicationStatus.Success)
                 {
-                    Console.Error.WriteLine($"aviso: bateria GATT de '{paired.Name}' respondeu {found.Status}");
+                    Console.Error.WriteLine($"warning: GATT battery of '{paired.Name}' answered {found.Status}");
                     continue;
                 }
 
@@ -56,7 +56,7 @@ internal sealed class GattBatteryProvider : IBatteryProvider
                     var read = await characteristic.ReadValueAsync(mode).AsTask(ct);
                     if (read.Status != GattCommunicationStatus.Success)
                     {
-                        Console.Error.WriteLine($"aviso: leitura GATT de '{paired.Name}' respondeu {read.Status}");
+                        Console.Error.WriteLine($"warning: GATT read of '{paired.Name}' answered {read.Status}");
                         continue;
                     }
 

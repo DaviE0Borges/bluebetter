@@ -3,20 +3,20 @@ import { DEFAULT_PREFERENCES, HEX_COLOR, type Preferences, type ThemeMode } from
 import { useSavePreferences } from './use-panel'
 
 const THEMES: readonly { theme: ThemeMode; label: string }[] = [
-  { theme: 'dark', label: 'Escuro' },
-  { theme: 'light', label: 'Claro' },
-  { theme: 'system', label: 'Igual ao sistema' },
+  { theme: 'dark', label: 'Dark' },
+  { theme: 'light', label: 'Light' },
+  { theme: 'system', label: 'Match system' },
 ]
 
 const SWATCHES: readonly { color: string; name: string }[] = [
   { color: '#4f7fb8', name: 'Azulejo' },
-  { color: '#d9825f', name: 'Terracota' },
-  { color: '#ff7a1a', name: 'Laranja' },
-  { color: '#ffc233', name: 'Amarelo' },
-  { color: '#3ddc84', name: 'Verde' },
-  { color: '#6cb6ff', name: 'Azul' },
-  { color: '#a98bff', name: 'Violeta' },
-  { color: '#ff6fae', name: 'Rosa' },
+  { color: '#d9825f', name: 'Terracotta' },
+  { color: '#ff7a1a', name: 'Orange' },
+  { color: '#ffc233', name: 'Yellow' },
+  { color: '#3ddc84', name: 'Green' },
+  { color: '#6cb6ff', name: 'Blue' },
+  { color: '#a98bff', name: 'Violet' },
+  { color: '#ff6fae', name: 'Pink' },
 ]
 
 type ColorFieldProps = { label: string; color: string; onPick: (color: string) => void }
@@ -54,7 +54,7 @@ const ColorField = ({ label, color, onPick }: ColorFieldProps) => {
         <input
           type="text"
           className="hex"
-          aria-label={`${label}: código da cor`}
+          aria-label={`${label}: color code`}
           aria-invalid={isInvalid}
           maxLength={7}
           spellCheck={false}
@@ -63,7 +63,7 @@ const ColorField = ({ label, color, onPick }: ColorFieldProps) => {
           onBlur={() => setDraft(null)}
         />
       </div>
-      {isInvalid && <p className="empty">Use o formato #rrggbb, como #4f7fb8.</p>}
+      {isInvalid && <p className="empty">Use the #rrggbb format, like #4f7fb8.</p>}
     </fieldset>
   )
 }
@@ -101,7 +101,7 @@ export const PreferencesTab = ({ preferences }: { preferences: Preferences }) =>
   return (
     <>
       <fieldset className="field">
-        <legend>Tema</legend>
+        <legend>Theme</legend>
         <div className="segments">
           {THEMES.map(({ theme, label }) => (
             <label key={theme}>
@@ -112,39 +112,39 @@ export const PreferencesTab = ({ preferences }: { preferences: Preferences }) =>
         </div>
       </fieldset>
 
-      <ColorField label="Cor principal" color={preferences.accentColor} onPick={(accentColor) => change({ accentColor })} />
-      <ColorField label="Cor das chamadas" color={preferences.callsColor} onPick={(callsColor) => change({ callsColor })} />
+      <ColorField label="Accent color" color={preferences.accentColor} onPick={(accentColor) => change({ accentColor })} />
+      <ColorField label="Calls color" color={preferences.callsColor} onPick={(callsColor) => change({ callsColor })} />
 
       <RangeField
-        label="Arredondamento dos cantos" unit=" px" min={0} max={28}
+        label="Corner rounding" unit=" px" min={0} max={28}
         value={preferences.cornerRadius} onChange={(cornerRadius) => change({ cornerRadius })}
       />
       <RangeField
-        label="Bateria em vermelho abaixo de" unit="%" min={5} max={50}
+        label="Show battery in red below" unit="%" min={5} max={50}
         value={preferences.lowBatteryPercent} onChange={(lowBatteryPercent) => change({ lowBatteryPercent })}
       />
 
       <SwitchField
-        label="Mostrar a porcentagem na barra"
+        label="Show percentage on the taskbar"
         isOn={preferences.showPercent} onChange={(showPercent) => change({ showPercent })}
       />
       <SwitchField
-        label="Esconder em tela cheia"
+        label="Hide in full screen"
         isOn={preferences.hideInFullScreen} onChange={(hideInFullScreen) => change({ hideInFullScreen })}
       />
       <SwitchField
-        label="Iniciar com o Windows"
+        label="Start with Windows"
         isOn={preferences.startWithSystem} onChange={(startWithSystem) => change({ startWithSystem })}
       />
 
-      {save.isError && <p className="alert" role="alert">As preferências não foram salvas. Tente de novo.</p>}
+      {save.isError && <p className="alert" role="alert">Your preferences were not saved. Try again.</p>}
 
       <button
         type="button"
         className="action reset"
         onClick={() => change({ ...DEFAULT_PREFERENCES, startWithSystem: preferences.startWithSystem })}
       >
-        Restaurar aparência padrão
+        Restore default look
       </button>
     </>
   )

@@ -4,11 +4,11 @@ using Windows.Win32.UI.Shell;
 
 namespace BlueBetter.Tray;
 
-/// <param name="Bounds">Faixa da barra de tarefas principal.</param>
-/// <param name="TrayLeft">Onde começa a área do relógio e dos ícones.</param>
+/// <param name="Bounds">Area of the primary taskbar.</param>
+/// <param name="TrayLeft">Where the clock and icon area starts.</param>
 internal sealed record Taskbar(Rectangle Bounds, int TrayLeft)
 {
-    /// <returns>Null quando a barra não existe no momento (Explorer reiniciando).</returns>
+    /// <returns>Null when there is no taskbar right now (Explorer restarting).</returns>
     public static Taskbar? Find()
     {
         var bar = PInvoke.FindWindowEx(HWND.Null, HWND.Null, "Shell_TrayWnd", null);
@@ -19,7 +19,7 @@ internal sealed record Taskbar(Rectangle Bounds, int TrayLeft)
             return null;
         }
 
-        // Com ocultação automática a barra sai da tela; a caixa fica onde a barra apareceria.
+        // With auto-hide the taskbar leaves the screen; the strip stays where it would appear.
         Rectangle bounds = barRect;
         var screen = Screen.FromRectangle(bounds).Bounds;
         bounds.Y = Math.Clamp(bounds.Y, screen.Top, Math.Max(screen.Top, screen.Bottom - bounds.Height));

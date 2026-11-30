@@ -1,4 +1,4 @@
-// Áudio: dispositivos, padrões e avisos de mudança
+// Audio: devices, defaults and change notifications
 MMDeviceEnumerator
 IMMDeviceEnumerator
 IMMNotificationClient
@@ -16,13 +16,13 @@ PropVariantToStringAlloc
 PropVariantClear
 CoTaskMemFree
 
-// Conexão de áudio Bluetooth
+// Bluetooth audio connection
 IKsControl
 KSPROPSETID_BtAudio
 KSPROPERTY_BTAUDIO
 KSPROPERTY_TYPE_GET
 
-// Rádio Bluetooth
+// Bluetooth radio
 BluetoothFindFirstRadio
 BluetoothFindNextRadio
 BluetoothFindRadioClose

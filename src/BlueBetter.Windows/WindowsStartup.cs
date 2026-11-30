@@ -3,7 +3,7 @@ using Microsoft.Win32;
 
 namespace BlueBetter.Windows;
 
-/// <summary>Inicia com o Windows pela lista do usuário; não precisa de administrador.</summary>
+/// <summary>Starts with Windows through the per-user list; needs no administrator.</summary>
 public sealed class WindowsStartup(string name, string executable) : IStartup
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

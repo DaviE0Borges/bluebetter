@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Sem sistema operacional no TFM: o núcleo precisa rodar também em Linux. -->
+  <!-- No operating system in the TFM: the core must also run on Linux. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>

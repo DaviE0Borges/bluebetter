@@ -4,7 +4,7 @@ public sealed record NearbyDevice(string Id, string Name, DeviceKind Kind);
 
 public sealed record Discovery(bool IsSearching, IReadOnlyList<NearbyDevice> Devices);
 
-/// <param name="NeedsAnswer">True: confirmar que o código é igual. False: digitar o código no aparelho.</param>
+/// <param name="NeedsAnswer">True: confirm that the code matches. False: type the code on the device.</param>
 public sealed record PairingPrompt(string DeviceName, string Pin, bool NeedsAnswer);
 
 public enum PairingOutcome
@@ -15,7 +15,7 @@ public enum PairingOutcome
     Unreachable,
 }
 
-/// <summary>Parear e remover aparelhos. Uma implementação por plataforma.</summary>
+/// <summary>Pairs and removes devices. One implementation per platform.</summary>
 public interface IPairingSystem
 {
     event EventHandler? DiscoveryChanged;

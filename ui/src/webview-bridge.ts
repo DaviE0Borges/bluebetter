@@ -43,7 +43,7 @@ declare global {
   }
 }
 
-// Maior que os prazos do aplicativo (conectar 45 s, conferir código 40 s), que respondem antes com o motivo.
+// Longer than the app's own deadlines (connect 45 s, code check 40 s), which answer first with the reason.
 const REPLY_TIMEOUT_MS = 90_000
 
 export const createWebViewBridge = (host: WebViewHost): Bridge => {
@@ -54,7 +54,7 @@ export const createWebViewBridge = (host: WebViewHost): Bridge => {
   host.addEventListener('message', ({ data }) => {
     const parsed = messageSchema.safeParse(data)
     if (!parsed.success) {
-      console.error('mensagem fora do contrato', parsed.error)
+      console.error('message outside the contract', parsed.error)
       return
     }
     const message = parsed.data
@@ -79,7 +79,7 @@ export const createWebViewBridge = (host: WebViewHost): Bridge => {
       const requestId = String(++lastRequest)
       const timer = setTimeout(() => {
         waiting.delete(requestId)
-        reject(new Error('o aplicativo não respondeu'))
+        reject(new Error('the app did not respond'))
       }, REPLY_TIMEOUT_MS)
       waiting.set(requestId, (reply) => {
         clearTimeout(timer)
@@ -94,7 +94,7 @@ export const createWebViewBridge = (host: WebViewHost): Bridge => {
     subscribe: (events) => listeners.add(events),
     readPanel: async () => {
       const reply = await ask((requestId) => ({ type: 'readPanel', requestId }))
-      if (reply.type !== 'panel') throw new Error(`resposta inesperada: ${reply.type}`)
+      if (reply.type !== 'panel') throw new Error(`unexpected reply: ${reply.type}`)
       return reply.panel
     },
     switchDefault: async (deviceId, usage) => {

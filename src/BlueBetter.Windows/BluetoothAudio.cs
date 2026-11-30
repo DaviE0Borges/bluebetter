@@ -7,10 +7,10 @@ using Windows.Win32.System.Com;
 
 namespace BlueBetter.Windows;
 
-/// <summary>Lado de áudio de um aparelho Bluetooth, encontrado pelo ContainerId.</summary>
+/// <summary>The audio side of a Bluetooth device, found by its ContainerId.</summary>
 internal static class BluetoothAudio
 {
-    // Desconectado, o endpoint fica "Unplugged" em vez de sumir.
+    // When disconnected, the endpoint becomes "Unplugged" instead of disappearing.
     private const DEVICE_STATE Reachable = DEVICE_STATE.DEVICE_STATE_ACTIVE | DEVICE_STATE.DEVICE_STATE_UNPLUGGED;
 
     public static HashSet<Guid> ReadContainers() =>
@@ -30,7 +30,7 @@ internal static class BluetoothAudio
         var results = driverIds.Select(id => SendReconnect(enumerator, id)).ToList();
         if (results.Count == 0)
         {
-            throw new InvalidOperationException("O aparelho não tem driver de áudio Bluetooth.");
+            throw new InvalidOperationException("The device has no Bluetooth audio driver.");
         }
 
         if (results.All(r => r < 0))

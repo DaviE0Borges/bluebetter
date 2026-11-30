@@ -67,7 +67,7 @@ public sealed class WindowsAudio : IAudioSystem, IDisposable
     private static string ReadName(IMMDevice endpoint)
     {
         endpoint.OpenPropertyStore(STGM.STGM_READ, out var properties);
-        return PropertyReader.ReadString(properties, PInvoke.PKEY_Device_FriendlyName) ?? "Dispositivo sem nome";
+        return PropertyReader.ReadString(properties, PInvoke.PKEY_Device_FriendlyName) ?? "Unnamed device";
     }
 
     private static string? ReadDefaultId(IMMDeviceEnumerator enumerator, AudioFlow flow, AudioUsage usage)
@@ -110,7 +110,7 @@ public sealed class WindowsAudio : IAudioSystem, IDisposable
 
         public void OnDefaultDeviceChanged(EDataFlow flow, ERole role, PCWSTR pwstrDefaultDeviceId) => onChange();
 
-        // Dispara a cada ajuste de volume; nada do painel depende disso.
+        // Fires on every volume change; nothing in the panel depends on it.
         public void OnPropertyValueChanged(PCWSTR pwstrDeviceId, PROPERTYKEY key)
         {
         }

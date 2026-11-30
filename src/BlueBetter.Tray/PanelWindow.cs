@@ -9,11 +9,11 @@ using Windows.Win32.Graphics.Dwm;
 
 namespace BlueBetter.Tray;
 
-/// <summary>Painel que sobe acima da caixa da barra; some quando perde o foco.</summary>
+/// <summary>Panel that rises above the taskbar strip; hides when it loses focus.</summary>
 internal sealed class PanelWindow : Form
 {
-    // .example é reservado: nunca aponta para um site real.
-    private const string Origin = "https://painel.example";
+    // .example is reserved: it never points to a real site.
+    private const string Origin = "https://panel.example";
     private static readonly Size PanelSize = new(420, 700);
     private const int Margin96 = 12;
 
@@ -41,20 +41,20 @@ internal sealed class PanelWindow : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
         TopMost = true;
-        Text = "Dispositivos";
+        Text = "BlueBetter";
         Controls.Add(_view);
 
-        // Cria o handle já, para receber avisos e carregar o painel antes do primeiro clique.
+        // Creates the handle now, to receive notifications and load the panel before the first click.
         UseOwnCorners();
         Apply(preferences);
         _rise.Tick += (_, _) => Rise();
         BeginInvoke(async () => await StartViewAsync());
     }
 
-    /// <summary>Um aparelho foi conectado ou desconectado pelo painel.</summary>
+    /// <summary>A device was connected or disconnected from the panel.</summary>
     public event EventHandler? ConnectionChanged;
 
-    /// <summary>O painel sumiu: nada que só interessa a ele deve continuar rodando.</summary>
+    /// <summary>The panel is hidden: nothing that only serves it should keep running.</summary>
     public event EventHandler? Hidden;
 
     public void Apply(Preferences preferences)
@@ -73,7 +73,7 @@ internal sealed class PanelWindow : Form
             return;
         }
 
-        // Se o clique tirou o foco do painel, ele acabou de sumir; sem isto reabriria.
+        // If the click took focus from the panel, it has just been hidden; without this it would reopen.
         if (Environment.TickCount64 - _hiddenAt >= ReopenGuard.TotalMilliseconds)
         {
             Open(anchor);
@@ -96,7 +96,7 @@ internal sealed class PanelWindow : Form
         Activate();
         _view.Focus();
 
-        // A WebView foca o primeiro botão, que é Desconectar: um Espaço sem querer derrubaria o aparelho.
+        // The WebView focuses the first button, Disconnect: a stray Space would drop the device.
         BeginInvoke(() => _view.CoreWebView2?.ExecuteScriptAsync("document.activeElement?.blur()"));
         NotifyChanged();
 
@@ -104,7 +104,7 @@ internal sealed class PanelWindow : Form
         _rise.Enabled = isAnimated;
     }
 
-    /// <summary>Pode ser chamado de qualquer thread.</summary>
+    /// <summary>Can be called from any thread.</summary>
     public void NotifyChanged()
     {
         if (IsHandleCreated && !IsDisposed)
@@ -113,7 +113,7 @@ internal sealed class PanelWindow : Form
         }
     }
 
-    /// <summary>Pode ser chamado de qualquer thread.</summary>
+    /// <summary>Can be called from any thread.</summary>
     public void Send(BridgeMessage message)
     {
         if (IsHandleCreated && !IsDisposed)
@@ -177,7 +177,7 @@ internal sealed class PanelWindow : Form
         base.Dispose(disposing);
     }
 
-    /// <summary>O arredondamento do Windows 11 para em 8 px; desligado para valer o recorte desta janela.</summary>
+    /// <summary>Windows 11 rounding stops at 8 px; turned off so this window's own clipping applies.</summary>
     private unsafe void UseOwnCorners()
     {
         var corner = DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_DONOTROUND;
@@ -220,7 +220,7 @@ internal sealed class PanelWindow : Form
         core.NewWindowRequested += (_, e) => e.Handled = true;
         core.ProcessFailed += (_, e) =>
         {
-            Log.Error("Painel falhou: {Kind}", e.ProcessFailedKind);
+            Log.Error("Panel failed: {Kind}", e.ProcessFailedKind);
             if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited)
             {
                 core.Reload();
@@ -229,9 +229,9 @@ internal sealed class PanelWindow : Form
         core.WebMessageReceived += async (_, e) => await AnswerAsync(e);
         core.NavigationCompleted += (_, e) =>
         {
-            // Navegação externa bloqueada também cai aqui como falha, mas o painel segue no ar.
+            // A blocked external navigation also lands here as a failure, but the panel is still up.
             _isReady |= e.IsSuccess;
-            Log.Information("Painel carregado: {Success}", e.IsSuccess);
+            Log.Information("Panel loaded: {Success}", e.IsSuccess);
         };
         core.Navigate($"{Origin}/index.html");
     }
@@ -240,7 +240,7 @@ internal sealed class PanelWindow : Form
     {
         if (!IsOwnPage(e.Source))
         {
-            Log.Warning("Mensagem recusada de origem desconhecida");
+            Log.Warning("Rejected a message from an unknown origin");
             return;
         }
 
@@ -249,7 +249,7 @@ internal sealed class PanelWindow : Form
             var request = BridgeJson.ReadRequest(e.TryGetWebMessageAsString());
             var closing = _closing.Token;
 
-            // Fora da thread da janela: ler Bluetooth e esperar a conexão não pode travar o painel.
+            // Off the window thread: reading Bluetooth and waiting for a connection must not freeze the panel.
             Post(await Task.Run(() => _bridge.HandleAsync(request, closing), closing));
             if (request is SetConnected or Pair or Unpair)
             {
@@ -259,11 +259,11 @@ internal sealed class PanelWindow : Form
         }
         catch (OperationCanceledException)
         {
-            Log.Information("Pedido cancelado: o aplicativo está fechando");
+            Log.Information("Request canceled: the app is closing");
         }
         catch (Exception exception) when (exception is JsonException or NotSupportedException or ArgumentException)
         {
-            Log.Error(exception, "Pedido inválido do painel");
+            Log.Error(exception, "Invalid request from the panel");
         }
     }
 

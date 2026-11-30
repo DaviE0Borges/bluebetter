@@ -2,7 +2,7 @@ import type { Preferences, ThemeMode } from './bridge'
 
 type Theme = 'dark' | 'light'
 
-// --face de panel.css: o fundo mais difícil em que estas cores aparecem como texto.
+// --face from panel.css: the hardest background these colors appear on as text.
 const BACKGROUND: Record<Theme, string> = { dark: '#1c314e', light: '#ebe3d2' }
 const LOGO_TILE: Record<Theme, string> = { dark: '#1a2f4b', light: '#f3ede0' }
 const AZULEJO: Record<Theme, string> = { light: '#4f7fb8', dark: '#8fc1d9' }
@@ -42,11 +42,11 @@ const adjust = (color: string, theme: Theme, background: string, minimum: number
   return result
 }
 
-/** O azul do azulejo é um par, um tom para cada tema. As outras cores valem para os dois. */
+/** The azulejo blue is a pair, one tone per theme. Other colors apply to both. */
 export const tone = (color: string, theme: Theme) =>
   color === AZULEJO.light ? AZULEJO[theme] : color
 
-/** Aproxima a cor escolhida do branco ou do preto só até o texto ficar legível no tema. */
+/** Moves the chosen color toward white or black only until the text is readable in the theme. */
 export const readable = (color: string, theme: Theme) =>
   adjust(tone(color, theme), theme, BACKGROUND[theme], MIN_TEXT_CONTRAST)
 
@@ -56,7 +56,7 @@ export const logoWave = (accent: string, theme: Theme) =>
 const forBoth = (color: string, pick: (color: string, theme: Theme) => string) =>
   `light-dark(${pick(color, 'light')}, ${pick(color, 'dark')})`
 
-/** As cores chegam validadas como #rrggbb por panelSchema, então não há como injetar CSS por elas. */
+/** Colors arrive validated as #rrggbb by panelSchema, so they cannot be used to inject CSS. */
 export const ThemeStyle = ({ preferences }: { preferences: Preferences }) => (
   <style>{`:root {
     color-scheme: ${COLOR_SCHEMES[preferences.theme]};

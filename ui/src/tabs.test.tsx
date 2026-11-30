@@ -33,134 +33,134 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('personalizar', () => {
-  it('aplica e salva o modo claro na hora', async () => {
+describe('customize', () => {
+  it('applies and saves light mode right away', async () => {
     const savePreferences = vi.fn(async (_preferences: Preferences) => {})
-    const { user, container } = await openTab('Personalizar', { savePreferences })
-    await user.click(screen.getByRole('radio', { name: 'Claro' }))
+    const { user, container } = await openTab('Customize', { savePreferences })
+    await user.click(screen.getByRole('radio', { name: 'Light' }))
 
     expect(savePreferences).toHaveBeenCalledWith({ ...DEFAULT_PREFERENCES, theme: 'light' })
     expect(container.querySelector('style')?.textContent).toContain('color-scheme: ')
   })
 
-  it('troca a cor principal sem mexer na das chamadas', async () => {
-    const { user, container } = await openTab('Personalizar')
-    await user.click(screen.getByRole('radio', { name: 'Cor principal: Violeta' }))
+  it('changes the accent color without touching the calls color', async () => {
+    const { user, container } = await openTab('Customize')
+    await user.click(screen.getByRole('radio', { name: 'Accent color: Violet' }))
 
     await waitFor(() => expect(container.querySelector('style')?.textContent).toContain('--outline: light-dark(#a98bff, #a98bff)'))
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Cor das chamadas: Terracota' }).checked).toBe(true)
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Calls color: Terracotta' }).checked).toBe(true)
   })
 
-  it('muda as ondas da logo junto com a cor principal', async () => {
-    const { user, container } = await openTab('Personalizar')
+  it('changes the logo waves along with the accent color', async () => {
+    const { user, container } = await openTab('Customize')
     const wave = () => /--logo-wave: ([^;]+)/.exec(container.querySelector('style')?.textContent ?? '')?.[1]
     expect(wave()).toBe('light-dark(#4f7fb8, #8fc1d9)')
-    await user.click(screen.getByRole('radio', { name: 'Cor principal: Violeta' }))
+    await user.click(screen.getByRole('radio', { name: 'Accent color: Violet' }))
     await waitFor(() => expect(wave()).toContain('#a98bff)'))
   })
 
-  it('só salva código de cor completo', async () => {
+  it('only saves a complete color code', async () => {
     const savePreferences = vi.fn(async (_preferences: Preferences) => {})
-    const { user } = await openTab('Personalizar', { savePreferences })
-    const field = screen.getByRole('textbox', { name: 'Cor principal: código da cor' })
+    const { user } = await openTab('Customize', { savePreferences })
+    const field = screen.getByRole('textbox', { name: 'Accent color: color code' })
     await user.clear(field)
     await user.type(field, '#12ab')
     expect(savePreferences).not.toHaveBeenCalled()
-    expect(screen.getByText(/Use o formato/)).toBeTruthy()
+    expect(screen.getByText(/Use the #rrggbb format/)).toBeTruthy()
 
     await user.type(field, 'EF')
     expect(savePreferences).toHaveBeenCalledExactlyOnceWith({ ...DEFAULT_PREFERENCES, accentColor: '#12abef' })
   })
 
-  it('termina no último valor ao arrastar um controle', async () => {
+  it('ends on the last value when dragging a slider', async () => {
     const saved: number[] = []
-    await openTab('Personalizar', { savePreferences: async ({ cornerRadius }) => void saved.push(cornerRadius) })
-    const slider = screen.getByRole('slider', { name: /Arredondamento/ })
+    await openTab('Customize', { savePreferences: async ({ cornerRadius }) => void saved.push(cornerRadius) })
+    const slider = screen.getByRole('slider', { name: /Corner rounding/ })
     for (const value of [20, 15, 8]) fireEvent.change(slider, { target: { value } })
     await waitFor(() => expect(saved).toEqual([20, 15, 8]))
   })
 
-  it('avisa e desfaz quando não consegue salvar', async () => {
-    const { user } = await openTab('Personalizar', { savePreferences: fail('unexpected') })
-    await user.click(screen.getByRole('radio', { name: 'Claro' }))
+  it('reports and undoes a failed save', async () => {
+    const { user } = await openTab('Customize', { savePreferences: fail('unexpected') })
+    await user.click(screen.getByRole('radio', { name: 'Light' }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain('não foram salvas')
-    await waitFor(() => expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Escuro' }).checked).toBe(true))
+    expect((await screen.findByRole('alert')).textContent).toContain('were not saved')
+    await waitFor(() => expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Dark' }).checked).toBe(true))
   })
 
-  it('restaura a aparência sem mexer em iniciar com o Windows', async () => {
-    const { user } = await openTab('Personalizar')
-    await user.click(screen.getByRole('switch', { name: 'Iniciar com o Windows' }))
-    await user.click(screen.getByRole('radio', { name: 'Claro' }))
-    await user.click(screen.getByRole('button', { name: 'Restaurar aparência padrão' }))
+  it('restores the look without touching start with Windows', async () => {
+    const { user } = await openTab('Customize')
+    await user.click(screen.getByRole('switch', { name: 'Start with Windows' }))
+    await user.click(screen.getByRole('radio', { name: 'Light' }))
+    await user.click(screen.getByRole('button', { name: 'Restore default look' }))
 
-    await waitFor(() => expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Escuro' }).checked).toBe(true))
-    expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Iniciar com o Windows' }).checked).toBe(true)
+    await waitFor(() => expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Dark' }).checked).toBe(true))
+    expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Start with Windows' }).checked).toBe(true)
   })
 
-  it.each(['#ffffff', '#000000', '#ff7a1a', '#ffc233', '#0000ff'])('mantém texto legível com %s', (color) => {
+  it.each(['#ffffff', '#000000', '#ff7a1a', '#ffc233', '#0000ff'])('keeps text readable with %s', (color) => {
     expect(contrast(readable(color, 'dark'), '#1c314e')).toBeGreaterThanOrEqual(4.5)
     expect(contrast(readable(color, 'light'), '#ebe3d2')).toBeGreaterThanOrEqual(4.5)
   })
 })
 
-describe('remover aparelho', () => {
-  it('não remove nada no primeiro clique', async () => {
+describe('removing a device', () => {
+  it('removes nothing on the first click', async () => {
     const unpair = vi.fn(async () => {})
     const { user } = await openTab('Bluetooth', { unpair })
-    await user.click(screen.getByRole('button', { name: 'Remover JBL Flip 4' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Pebble Speaker' }))
     expect(unpair).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: 'Manter' }))
+    await user.click(screen.getByRole('button', { name: 'Keep' }))
     expect(unpair).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Remover JBL Flip 4' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove Pebble Speaker' })).toBeTruthy()
   })
 
-  it('remove só o escolhido depois de confirmar', async () => {
+  it('removes only the chosen one, after confirming', async () => {
     const { user } = await openTab('Bluetooth')
-    await user.click(screen.getByRole('button', { name: 'Remover JBL Flip 4' }))
-    await user.click(screen.getByRole('button', { name: 'Remover JBL Flip 4 de vez' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Pebble Speaker' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Pebble Speaker for good' }))
 
-    await waitFor(() => expect(screen.queryByText('JBL Flip 4')).toBeNull())
-    expect(screen.getByText('EDIFIER W800BT')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByText('Pebble Speaker')).toBeNull())
+    expect(screen.getByText('Aurora H1')).toBeTruthy()
   })
 
-  it('mostra a última conexão só de quem está desconectado', async () => {
+  it('shows the last connection only for disconnected devices', async () => {
     await openTab('Bluetooth')
-    expect(screen.getByText('Última conexão: 16/09/2026 às', { exact: false })).toBeTruthy()
-    expect(screen.getByText('Conectado agora')).toBeTruthy()
-    expect(screen.queryByText('Sem registro de conexão')).toBeNull()
+    expect(screen.getByText('Last connected: Sep 16, 2026 at', { exact: false })).toBeTruthy()
+    expect(screen.getByText('Connected now')).toBeTruthy()
+    expect(screen.queryByText('No record of a connection')).toBeNull()
   })
 
-  it('alerta que o aparelho está em uso', async () => {
+  it('warns that the device is in use', async () => {
     const { user } = await openTab('Bluetooth')
-    await user.click(screen.getByRole('button', { name: 'Remover EDIFIER W800BT' }))
-    expect(screen.getByText(/está em uso agora/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Remove Aurora H1' }))
+    expect(screen.getByText(/is in use/)).toBeTruthy()
   })
 
-  it('mantém na lista e avisa quando a remoção não é confirmada', async () => {
+  it('keeps it listed and reports an unconfirmed removal', async () => {
     const { user } = await openTab('Bluetooth', { unpair: fail('notConfirmed') })
-    await user.click(screen.getByRole('button', { name: 'Remover JBL Flip 4' }))
-    await user.click(screen.getByRole('button', { name: 'Remover JBL Flip 4 de vez' }))
-    expect((await screen.findByRole('alert')).textContent).toContain('não confirmou a remoção')
-    expect(screen.getByText('JBL Flip 4')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Remove Pebble Speaker' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Pebble Speaker for good' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('did not confirm the removal')
+    expect(screen.getByText('Pebble Speaker')).toBeTruthy()
   })
 })
 
-describe('conectar aparelho novo', () => {
-  it('procura, lista e pareia', async () => {
+describe('adding a device', () => {
+  it('searches, lists and pairs', async () => {
     const { user } = await openTab('Bluetooth')
-    await user.click(screen.getByRole('button', { name: 'Procurar aparelhos' }))
-    await user.click(await screen.findByRole('button', { name: 'Parear Teclado K380' }))
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.click(await screen.findByRole('button', { name: 'Pair Keyboard K1' }))
 
-    expect((await screen.findByRole('status')).textContent).toContain('pareado')
-    expect(await screen.findByRole('button', { name: 'Remover Teclado K380' })).toBeTruthy()
+    expect((await screen.findByRole('status')).textContent).toContain('paired')
+    expect(await screen.findByRole('button', { name: 'Remove Keyboard K1' })).toBeTruthy()
   })
 
-  it.each([['É igual', true], ['É diferente', false]] as const)('responde ao código: %s', async (button, expected) => {
+  it.each([['It matches', true], ['It does not match', false]] as const)('answers the code: %s', async (button, expected) => {
     const answerPairing = vi.fn(async (_isAccepted: boolean) => {})
     const { user, events } = await openTab('Bluetooth', { answerPairing })
-    events()?.pairingPrompt({ deviceName: 'Fone', pin: '012345', needsAnswer: true })
+    events()?.pairingPrompt({ deviceName: 'Headset', pin: '012345', needsAnswer: true })
 
     expect(await screen.findByText('012345')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: button }))
@@ -169,27 +169,27 @@ describe('conectar aparelho novo', () => {
   })
 
   it.each([
-    ['refused', /recusado/],
-    ['unreachable', /não respondeu/],
-    ['notSupported', /Configurações do Windows/],
-    ['qualquer', /falhou/],
-  ])('explica a falha %s', async (reason, text) => {
+    ['refused', /refused/],
+    ['unreachable', /did not respond/],
+    ['notSupported', /Windows Settings/],
+    ['anything else', /failed/],
+  ])('explains the %s failure', async (reason, text) => {
     const { user } = await openTab('Bluetooth', { pair: fail(reason) })
-    await user.click(screen.getByRole('button', { name: 'Procurar aparelhos' }))
-    await user.click(await screen.findByRole('button', { name: /^Parear/ }))
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.click(await screen.findByRole('button', { name: /^Pair/ }))
     expect((await screen.findByRole('alert')).textContent).toMatch(text)
   })
 })
 
-describe('bateria', () => {
+describe('battery', () => {
   it.each([[19, 'low'], [20, 'medium'], [49, 'medium'], [50, 'good'], [0, 'low'], [100, 'good']])(
-    'em %i%% fica %s', async (batteryPercent, level) => {
+    'at %i%% is %s', async (batteryPercent, level) => {
       const readPanel = async () => ({
         audio: [],
         wireless: [{ id: 'x', name: 'X', kind: 'mouse', isConnected: true, canToggle: false, batteryPercent, lastConnected: null }],
         preferences: DEFAULT_PREFERENCES,
       })
-      const { container } = await openTab('Início', { readPanel })
+      const { container } = await openTab('Home', { readPanel })
       expect(container.querySelector('.battery-icon')?.getAttribute('data-level')).toBe(level)
     })
 })

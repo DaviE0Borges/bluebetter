@@ -1,4 +1,4 @@
-/** Só as ondas seguem a cor principal; a letra e o fundo ficam, para a logo continuar reconhecível. */
+/** Only the waves follow the accent color; the letter and tile stay, so the logo remains recognizable. */
 export const Logo = () => (
   <svg className="logo" viewBox="0 0 64 64" aria-hidden="true">
     <rect className="logo-tile" width="64" height="64" rx="16" />

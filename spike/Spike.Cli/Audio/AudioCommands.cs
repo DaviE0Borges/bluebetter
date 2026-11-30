@@ -11,7 +11,7 @@ internal static class AudioCommands
         foreach (var flow in Enum.GetValues<AudioFlow>())
         {
             var defaults = Enum.GetValues<AudioRole>().ToDictionary(r => r, r => AudioDevices.GetDefaultId(flow, r));
-            Console.WriteLine(flow == AudioFlow.Output ? "SAÍDA" : "MICROFONE");
+            Console.WriteLine(flow == AudioFlow.Output ? "OUTPUT" : "MICROPHONE");
 
             foreach (var device in devices.Where(d => d.Flow == flow && d.IsActive))
             {
@@ -32,9 +32,9 @@ internal static class AudioCommands
             return 2;
         }
 
-        Console.WriteLine($"definindo: {device.Name}");
+        Console.WriteLine($"setting: {device.Name}");
 
-        // Geral e multimídia andam juntos: o Windows muda multimídia ao definir geral.
+        // General and multimedia go together: Windows changes multimedia when general is set.
         AudioRole[] roles = onlyRole switch
         {
             null => Enum.GetValues<AudioRole>(),
@@ -50,20 +50,20 @@ internal static class AudioCommands
             failed |= !confirmed;
 
             Console.WriteLine($"  {Describe(target)}: {(confirmed
-                ? "pronto"
-                : $"FALHOU (HRESULT 0x{result:X8}, o padrão não mudou)")}");
+                ? "done"
+                : $"FAILED (HRESULT 0x{result:X8}, the default did not change)")}");
         }
 
         return failed ? 1 : 0;
     }
 
-    /// <summary>Valida antes de mexer em qualquer coisa; explica o motivo quando não dá.</summary>
+    /// <summary>Validates before touching anything; explains why when it cannot.</summary>
     private static AudioDevice? Resolve(string query)
     {
         var all = AudioDevices.List();
         if (string.IsNullOrWhiteSpace(query))
         {
-            Console.Error.WriteLine("informe o nome ou o id do dispositivo.");
+            Console.Error.WriteLine("give the device name or id.");
             return null;
         }
 
@@ -80,14 +80,14 @@ internal static class AudioCommands
 
         Console.Error.WriteLine((matches.Count, active.Count) switch
         {
-            (0, _) => $"nenhum dispositivo de áudio corresponde a '{query}'. Veja 'spike audio list'.",
-            (_, 0) => $"'{query}' existe, mas não está ativo (desconectado ou desabilitado):",
-            _ => $"'{query}' corresponde a {active.Count} dispositivos ativos, use o id:",
+            (0, _) => $"no audio device matches '{query}'. See 'spike audio list'.",
+            (_, 0) => $"'{query}' exists but is not active (disconnected or disabled):",
+            _ => $"'{query}' matches {active.Count} active devices, use the id:",
         });
 
         foreach (var d in active.Count > 0 ? active : matches)
         {
-            Console.Error.WriteLine($"  {(d.Flow == AudioFlow.Output ? "saída" : "microfone")}  {d.Name}  {d.Id}");
+            Console.Error.WriteLine($"  {(d.Flow == AudioFlow.Output ? "output" : "microphone")}  {d.Name}  {d.Id}");
         }
 
         return null;
@@ -113,9 +113,9 @@ internal static class AudioCommands
 
     private static string Describe(AudioRole role) => role switch
     {
-        AudioRole.General => "geral",
-        AudioRole.Multimedia => "multimídia",
-        AudioRole.Communications => "chamadas",
+        AudioRole.General => "general",
+        AudioRole.Multimedia => "multimedia",
+        AudioRole.Communications => "calls",
         _ => throw new ArgumentOutOfRangeException(nameof(role), role, null),
     };
 }

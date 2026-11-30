@@ -3,7 +3,7 @@ using Windows.Devices.Enumeration;
 
 namespace Spike.Cli.Battery;
 
-/// <summary>Bateria que o driver Bluetooth grava nos nós PnP (ex.: fones, pelo perfil Hands-Free).</summary>
+/// <summary>Battery the Bluetooth driver writes to PnP nodes (e.g. headsets, through Hands-Free).</summary>
 internal sealed class PnpBatteryProvider(BatterySettings settings) : IBatteryProvider
 {
     private const string ContainerIdProperty = "System.Devices.ContainerId";

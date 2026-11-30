@@ -9,13 +9,13 @@ import { createQueryClient } from './use-panel'
 const renderWith = async (overrides: Partial<Bridge> = {}) => {
   const bridge = { ...createDemoBridge(0), ...overrides }
   render(<App bridge={bridge} queryClient={createQueryClient(bridge)} />)
-  await waitFor(() => expect(screen.queryByText('Lendo dispositivos…')).toBeNull())
+  await waitFor(() => expect(screen.queryByText('Reading devices…')).toBeNull())
   return userEvent.setup()
 }
 
 const isPlugged = (label: RegExp) => screen.getByRole<HTMLInputElement>('radio', { name: label }).checked
 const fail = async () => {
-  throw new Error('recusado')
+  throw new Error('refused')
 }
 
 afterEach(() => {
@@ -23,85 +23,85 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('troca de áudio', () => {
-  it('move só o cabo escolhido', async () => {
+describe('audio switching', () => {
+  it('moves only the chosen cable', async () => {
     const user = await renderWith()
-    await user.click(screen.getByRole('radio', { name: /^Chamadas: .*Realtek/ }))
+    await user.click(screen.getByRole('radio', { name: /^Calls: .*Built-in/ }))
 
-    await waitFor(() => expect(isPlugged(/^Chamadas: .*Realtek/)).toBe(true))
-    expect(isPlugged(/^Chamadas: .*Steam/)).toBe(false)
-    expect(isPlugged(/^Som: .*EDIFIER/)).toBe(true)
+    await waitFor(() => expect(isPlugged(/^Calls: .*Built-in/)).toBe(true))
+    expect(isPlugged(/^Calls: .*Virtual/)).toBe(false)
+    expect(isPlugged(/^Sound: .*Aurora/)).toBe(true)
   })
 
-  it('mantém o cabo no lugar até o sistema confirmar', async () => {
+  it('keeps the cable in place until the system confirms', async () => {
     const user = await renderWith({ switchDefault: () => new Promise(() => {}) })
-    await user.click(screen.getByRole('radio', { name: /^Som: .*Realtek/ }))
+    await user.click(screen.getByRole('radio', { name: /^Sound: .*Built-in/ }))
 
-    expect(isPlugged(/^Som: .*EDIFIER/)).toBe(true)
-    expect(isPlugged(/^Som: .*Realtek/)).toBe(false)
+    expect(isPlugged(/^Sound: .*Aurora/)).toBe(true)
+    expect(isPlugged(/^Sound: .*Built-in/)).toBe(false)
   })
 
-  it('mostra a falha e não move o cabo', async () => {
+  it('shows the failure and does not move the cable', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const user = await renderWith({ switchDefault: fail })
-    await user.click(screen.getByRole('radio', { name: /^Som: .*Realtek/ }))
+    await user.click(screen.getByRole('radio', { name: /^Sound: .*Built-in/ }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain('não confirmou a troca')
-    expect(isPlugged(/^Som: .*EDIFIER/)).toBe(true)
+    expect((await screen.findByRole('alert')).textContent).toContain('did not confirm the switch')
+    expect(isPlugged(/^Sound: .*Aurora/)).toBe(true)
   })
 
-  it('separa microfones de saídas', async () => {
+  it('keeps microphones apart from outputs', async () => {
     const user = await renderWith()
-    await user.click(screen.getByRole('radio', { name: 'Microfone' }))
+    await user.click(screen.getByRole('radio', { name: 'Microphone' }))
 
-    expect(isPlugged(/^Gravação: .*fifine/)).toBe(true)
-    expect(screen.queryByRole('radio', { name: /Realtek/ })).toBeNull()
+    expect(isPlugged(/^Recording: .*Desk Mic/)).toBe(true)
+    expect(screen.queryByRole('radio', { name: /Built-in/ })).toBeNull()
   })
 })
 
-describe('aparelhos', () => {
-  it('desconecta e atualiza o estado', async () => {
+describe('devices', () => {
+  it('disconnects and updates the state', async () => {
     const user = await renderWith()
-    await user.click(screen.getByRole('button', { name: 'Desconectar EDIFIER W800BT' }))
+    await user.click(screen.getByRole('button', { name: 'Disconnect Aurora H1' }))
 
-    expect(await screen.findByRole('button', { name: 'Conectar EDIFIER W800BT' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Connect Aurora H1' })).toBeTruthy()
   })
 
-  it('avisa quando a bateria é antiga', async () => {
+  it('says when the battery reading is old', async () => {
     await renderWith()
-    expect(screen.getByText('Última bateria conhecida: 100%')).toBeTruthy()
-    expect(screen.getByText('Bateria em 60%')).toBeTruthy()
+    expect(screen.getByText('Last known battery: 100%')).toBeTruthy()
+    expect(screen.getByText('Battery at 60%')).toBeTruthy()
   })
 
-  it('recolhe o que só conecta sozinho e não oferece conexão', async () => {
+  it('tucks away devices that only connect on their own, with no connect button', async () => {
     await renderWith()
-    expect(screen.getByText('Outros pareados (2)').closest('details')?.open).toBe(false)
-    expect(screen.queryByRole('button', { name: /G3PRO/, hidden: true })).toBeNull()
+    expect(screen.getByText('Other paired devices (2)').closest('details')?.open).toBe(false)
+    expect(screen.queryByRole('button', { name: /Swift/, hidden: true })).toBeNull()
   })
 
-  it('explica a falha ao conectar', async () => {
+  it('explains a failed connection', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const user = await renderWith({ setConnected: fail })
-    await user.click(screen.getByRole('button', { name: 'Conectar JBL Flip 4' }))
+    await user.click(screen.getByRole('button', { name: 'Connect Pebble Speaker' }))
 
-    expect((await screen.findByRole('alert')).textContent).toContain('não respondeu')
+    expect((await screen.findByRole('alert')).textContent).toContain('did not respond')
   })
 })
 
-describe('leitura', () => {
-  it('recusa dados fora do contrato e se recupera ao tentar de novo', async () => {
+describe('reading', () => {
+  it('rejects data outside the contract and recovers on retry', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const demo = createDemoBridge(0)
     const readPanel = vi.fn(demo.readPanel).mockResolvedValueOnce({ audio: 'x' })
     const user = await renderWith({ readPanel })
 
-    await user.click(await screen.findByRole('button', { name: 'Ler de novo' }))
-    expect(await screen.findByRole('radio', { name: /^Som: .*EDIFIER/ })).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: 'Read again' }))
+    expect(await screen.findByRole('radio', { name: /^Sound: .*Aurora/ })).toBeTruthy()
   })
 
-  it('orienta quando não há dispositivos', async () => {
+  it('gives directions when there are no devices', async () => {
     await renderWith({ readPanel: async () => ({ audio: [], wireless: [], preferences: DEFAULT_PREFERENCES }) })
-    expect(screen.getByText(/Nenhum aparelho pareado/)).toBeTruthy()
-    expect(screen.getByText(/Nenhum dispositivo ativo/)).toBeTruthy()
+    expect(screen.getByText(/No paired devices/)).toBeTruthy()
+    expect(screen.getByText(/No active device/)).toBeTruthy()
   })
 })

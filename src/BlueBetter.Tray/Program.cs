@@ -14,7 +14,7 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
-        // Antes de tudo: instalar, atualizar e desinstalar executam este programa e saem daqui.
+        // Must come first: install, update and uninstall run this program and exit here.
         VelopackApp.Build().OnBeforeUninstallFastCallback(_ => ForgetStartup()).Run();
 
         using var onlyInstance = new Mutex(initiallyOwned: true, $@"Local\{AppName}", out var isFirst);
@@ -62,7 +62,7 @@ internal static class Program
         using var control = new DeviceControl(audio, wireless, pairing, TimeProvider.System);
         var bridge = new Bridge(
             audio, wireless, pairing, control, preferences,
-            (exception, request) => Log.Error(exception, "Falha em {Request}", request.GetType().Name));
+            (exception, request) => Log.Error(exception, "{Request} failed", request.GetType().Name));
 
         using var panel = new PanelWindow(bridge, Path.Combine(folder, "webview"), preferences.Current);
         using var monitor = new DeviceMonitor(wireless);
@@ -74,7 +74,7 @@ internal static class Program
             panel.Apply(preferences.Current);
         });
 
-        // Um aparelho pode ser anunciado várias vezes por segundo; a lista é sempre a mais recente ao enviar.
+        // A device can be advertised several times a second; the list is always the latest when sent.
         pairing.DiscoveryChanged += (_, _) => panel.Send(new DiscoveryChanged(pairing.Discovery));
         pairing.Prompted += (_, prompt) => panel.Send(new PairingPrompted(prompt));
         panel.Hidden += (_, _) => pairing.StopDiscovery();
@@ -91,15 +91,15 @@ internal static class Program
         };
         strip.BeginInvoke(async () => await monitor.RefreshAsync());
 
-        Log.Information("Iniciado");
+        Log.Information("Started");
         Application.Run();
         SystemEvents.UserPreferenceChanged -= onSystemTheme;
-        Log.Information("Encerrado");
+        Log.Information("Stopped");
     }
 
     private static WindowsStartup CreateStartup() => new(AppName, Application.ExecutablePath);
 
-    /// <summary>Só apaga a entrada que aponta para esta instalação; outra cópia do programa fica como está.</summary>
+    /// <summary>Only deletes the entry that points to this installation; another copy is left alone.</summary>
     private static void ForgetStartup()
     {
         var startup = CreateStartup();
@@ -111,9 +111,9 @@ internal static class Program
 
     private static void ReportFatal(Exception exception)
     {
-        Log.Fatal(exception, "Erro não tratado");
+        Log.Fatal(exception, "Unhandled error");
         MessageBox.Show(
-            $"O aplicativo encontrou um erro: {exception.Message}\n\nOs detalhes estão em %LocalAppData%\\{AppName}\\logs.",
+            $"BlueBetter ran into an error: {exception.Message}\n\nDetails are in %LocalAppData%\\{AppName}\\logs.",
             AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
         Application.Exit();
     }

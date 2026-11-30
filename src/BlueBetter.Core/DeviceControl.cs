@@ -10,7 +10,7 @@ public enum ChangeResult
     Unreachable,
 }
 
-/// <summary>Valida, pede a mudança e só dá por feita depois de o sistema confirmar.</summary>
+/// <summary>Validates, requests the change, and only calls it done once the system confirms it.</summary>
 public sealed class DeviceControl(
     IAudioSystem audio, IWirelessSystem wireless, IPairingSystem pairing, TimeProvider clock) : IDisposable
 {

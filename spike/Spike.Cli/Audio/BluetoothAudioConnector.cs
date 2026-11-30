@@ -16,22 +16,22 @@ public enum BluetoothAudioAction
     Disconnect,
 }
 
-/// <summary>Resultado do comando enviado a um driver de áudio Bluetooth (um por perfil: A2DP, HFP...).</summary>
-/// <param name="FilterId">ID do driver (filtro KS) que recebeu o comando.</param>
-/// <param name="EndpointNames">Saídas/entradas de áudio do Windows que usam esse driver.</param>
-/// <param name="HResult">0 = aceito pelo driver. Qualquer outro valor é erro.</param>
+/// <summary>Result of the command sent to a Bluetooth audio driver (one per profile: A2DP, HFP...).</summary>
+/// <param name="FilterId">Id of the driver (KS filter) that received the command.</param>
+/// <param name="EndpointNames">Windows audio outputs/inputs that use this driver.</param>
+/// <param name="HResult">0 means accepted by the driver. Any other value is an error.</param>
 public sealed record FilterCommandResult(string FilterId, IReadOnlyList<string> EndpointNames, int HResult)
 {
     public bool Succeeded => HResult >= 0;
 }
 
 /// <summary>
-/// Conecta dispositivos de áudio Bluetooth já pareados, pedindo ao driver de áudio
-/// Bluetooth do Windows (KSPROPSETID_BtAudio) um "one-shot reconnect".
-/// Para desconectar, ver BluetoothLink.
+/// Connects already paired Bluetooth audio devices by asking the Windows Bluetooth
+/// audio driver (KSPROPSETID_BtAudio) for a "one-shot reconnect".
+/// To disconnect, see BluetoothLink.
 ///
-/// Caminho: endpoint de áudio → topologia → ID do driver ligado ao conector → driver como IMMDevice → IKsControl → propriedade KS.
-/// Todas as interfaces, GUIDs e constantes vêm do CsWin32 (NativeMethods.txt), nada escrito à mão.
+/// Path: audio endpoint → topology → id of the driver behind the connector → driver as IMMDevice → IKsControl → KS property.
+/// Every interface, GUID and constant comes from CsWin32 (NativeMethods.txt), none written by hand.
 /// </summary>
 internal static class BluetoothAudioConnector
 {
@@ -41,7 +41,7 @@ internal static class BluetoothAudioConnector
             f.EndpointNames,
             SendProperty(f.KsControl, KSPROPERTY_BTAUDIO.KSPROPERTY_ONESHOT_RECONNECT)))];
 
-    /// <summary>O link Bluetooth sobe antes do áudio; só há som quando existe uma saída ativa.</summary>
+    /// <summary>The Bluetooth link comes up before the audio; there is only sound once an output is active.</summary>
     public static bool HasActiveOutput(Guid containerId)
     {
         var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
@@ -65,8 +65,8 @@ internal static class BluetoothAudioConnector
     private sealed record FilterHandle(string FilterId, List<string> EndpointNames, IKsControl KsControl);
 
     /// <summary>
-    /// Endpoints de um dispositivo desconectado ficam "Unplugged", não somem; por isso buscamos os dois estados.
-    /// Saída e microfone do mesmo perfil podem apontar para o mesmo driver: agrupamos para mandar um comando só.
+    /// A disconnected device's endpoints become "Unplugged" instead of disappearing, so both states are searched.
+    /// Output and microphone of one profile may share a driver: grouped so only one command is sent.
     /// </summary>
     private static List<FilterHandle> FindFiltersForContainer(Guid containerId)
     {
@@ -90,12 +90,12 @@ internal static class BluetoothAudioConnector
                 continue;
             }
 
-            var endpointName = PropertyReader.ReadString(properties, friendlyNameKey) ?? "(sem nome)";
+            var endpointName = PropertyReader.ReadString(properties, friendlyNameKey) ?? "(unnamed)";
 
             endpoint.Activate(typeof(IDeviceTopology).GUID, CLSCTX.CLSCTX_ALL, null, out var topologyObject);
             var topology = (IDeviceTopology)topologyObject;
 
-            // O endpoint tem um conector que liga no driver (filtro KS) do dispositivo.
+            // The endpoint has a connector that leads to the device's driver (KS filter).
             topology.GetConnector(0, out var connector);
             var filterId = TakeCoTaskString(connector);
 
@@ -105,7 +105,7 @@ internal static class BluetoothAudioConnector
                 continue;
             }
 
-            // O IKsControl não sai da topologia: abrimos o próprio driver como dispositivo pelo ID dele.
+            // The topology does not expose IKsControl: the driver itself is opened as a device by its id.
             enumerator.GetDevice(filterId, out var filterDevice);
             filterDevice.Activate(typeof(IKsControl).GUID, CLSCTX.CLSCTX_ALL, null, out var ksControlObject);
 
@@ -127,7 +127,7 @@ internal static class BluetoothAudioConnector
 
     private static PROPERTYKEY ToPropertyKey(DEVPROPKEY key) => new() { fmtid = key.fmtid, pid = key.pid };
 
-    /// <summary>O ID do driver vem alocado pelo COM; copiamos para string e liberamos.</summary>
+    /// <summary>The driver id is allocated by COM; copied to a string and freed.</summary>
     private static unsafe string TakeCoTaskString(IConnector connector)
     {
         connector.GetDeviceIdConnectedTo(out var value);

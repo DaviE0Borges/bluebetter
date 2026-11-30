@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-// Só no build: em desenvolvimento o Vite precisa injetar scripts na página.
+// Build only: in development Vite needs to inject scripts into the page.
 const CONTENT_SECURITY_POLICY =
   "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:"
 
@@ -21,7 +21,7 @@ const contentSecurityPolicy: Plugin = {
 export default defineConfig({
   base: './',
   build: {
-    // Navegadores com light-dark() nativo: a versão convertida fica presa ao tema do momento do build.
+    // Browsers with native light-dark(): the converted version is stuck on the build-time theme.
     cssTarget: ['chrome123', 'safari17.5'],
   },
   plugins: [react(), contentSecurityPolicy],

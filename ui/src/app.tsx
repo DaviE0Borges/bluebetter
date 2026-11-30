@@ -11,8 +11,8 @@ import { ThemeStyle } from './theme'
 import { BridgeContext, useBridge, usePanel } from './use-panel'
 
 const FLOWS: readonly { flow: AudioFlow; label: string }[] = [
-  { flow: 'output', label: 'Saída' },
-  { flow: 'input', label: 'Microfone' },
+  { flow: 'output', label: 'Output' },
+  { flow: 'input', label: 'Microphone' },
 ]
 
 const HomeTab = () => {
@@ -24,7 +24,7 @@ const HomeTab = () => {
       <Devices devices={wireless} />
 
       <fieldset className="flows">
-        <legend className="visually-hidden">Tipo de dispositivo de áudio</legend>
+        <legend className="visually-hidden">Audio device type</legend>
         {FLOWS.map((option) => (
           <label key={option.flow}>
             <input type="radio" name="flow" checked={flow === option.flow} onChange={() => setFlow(option.flow)} />
@@ -39,9 +39,9 @@ const HomeTab = () => {
 }
 
 const TABS = [
-  { id: 'home', label: 'Início' },
+  { id: 'home', label: 'Home' },
   { id: 'bluetooth', label: 'Bluetooth' },
-  { id: 'preferences', label: 'Personalizar' },
+  { id: 'preferences', label: 'Customize' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -79,7 +79,7 @@ const Panel = () => {
           {tab === 'bluetooth' && <BluetoothTab devices={wireless} />}
           {tab === 'preferences' && <PreferencesTab preferences={preferences} />}
         </div>
-        {isDemo && <p className="demo">Dados de demonstração. Nada muda no computador.</p>}
+        {isDemo && <p className="demo">Demo data. Nothing changes on your computer.</p>}
       </main>
     </>
   )
@@ -92,15 +92,15 @@ export const App = ({ bridge, queryClient }: { bridge: Bridge; queryClient: Quer
         {({ reset }) => (
           <ErrorBoundary
             onReset={reset}
-            onError={(error) => console.error('painel', error)}
+            onError={(error) => console.error('panel', error)}
             fallbackRender={({ resetErrorBoundary }) => (
               <main className="panel">
-                <p className="alert" role="alert">Não foi possível ler os dispositivos.</p>
-                <button type="button" className="action" onClick={resetErrorBoundary}>Ler de novo</button>
+                <p className="alert" role="alert">Could not read your devices.</p>
+                <button type="button" className="action" onClick={resetErrorBoundary}>Read again</button>
               </main>
             )}
           >
-            <Suspense fallback={<main className="panel"><p className="empty">Lendo dispositivos…</p></main>}>
+            <Suspense fallback={<main className="panel"><p className="empty">Reading devices…</p></main>}>
               <Panel />
             </Suspense>
           </ErrorBoundary>

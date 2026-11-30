@@ -3,7 +3,7 @@ using Serilog;
 
 namespace BlueBetter.Tray;
 
-/// <summary>Mantém em dia os aparelhos mostrados na caixa da barra. Use na thread da janela.</summary>
+/// <summary>Keeps the devices shown on the taskbar strip up to date. Use on the window thread.</summary>
 internal sealed class DeviceMonitor : IDisposable
 {
     private const int RefreshIntervalMs = 15_000;
@@ -52,11 +52,11 @@ internal sealed class DeviceMonitor : IDisposable
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            Log.Error(exception, "Falha ao atualizar a caixa da barra");
+            Log.Error(exception, "Failed to refresh the taskbar strip");
         }
         catch (OperationCanceledException)
         {
-            Log.Information("Leitura cancelada: o aplicativo está fechando");
+            Log.Information("Read canceled: the app is closing");
         }
         finally
         {

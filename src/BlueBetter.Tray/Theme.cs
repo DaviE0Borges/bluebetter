@@ -3,7 +3,7 @@ using Microsoft.Win32;
 
 namespace BlueBetter.Tray;
 
-/// <summary>Mesmas cores de ui/src/panel.css: a caixa e o painel precisam parecer um objeto só.</summary>
+/// <summary>Same colors as ui/src/panel.css: the strip and the panel must look like one object.</summary>
 internal sealed record Theme(Color Chassis, Color Raised, Color Ink, Color Quiet, Color Good, Color Medium, Color Low, Color Accent)
 {
     private const int GoodBatteryPercent = 50;
@@ -15,7 +15,7 @@ internal sealed record Theme(Color Chassis, Color Raised, Color Ink, Color Quiet
         var isLight = preferences.Theme == ThemeMode.Light
             || (preferences.Theme == ThemeMode.System && IsSystemLight());
 
-        // O azul do azulejo é um par, um tom para cada tema; ver tone() em theme.tsx.
+        // The azulejo blue is a pair, one tone per theme; see tone() in theme.tsx.
         var accent = Hex(!isLight && preferences.AccentColor == AzulejoLight ? AzulejoDark : preferences.AccentColor);
         return isLight
             ? new Theme(Hex("#f6f1e6"), Hex("#d8cdb6"), Hex("#16294a"), Hex("#4d5a70"), Hex("#14662f"), Hex("#9a5c00"), Hex("#c92626"), accent)

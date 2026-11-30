@@ -42,16 +42,16 @@ public sealed class TogglesConnection
 
     [Fact]
     public async Task WaitsUntilTheDeviceIsReady() =>
-        Assert.Equal(ChangeResult.Done, await Set(new FakeWireless { SettlesAfter = 40 }, "caixa", true));
+        Assert.Equal(ChangeResult.Done, await Set(new FakeWireless { SettlesAfter = 40 }, "speaker", true));
 
     [Fact]
     public async Task GivesUpWhenTheDeviceNeverAnswers() =>
-        Assert.Equal(ChangeResult.NotConfirmed, await Set(new FakeWireless { SettlesAfter = null }, "caixa", true));
+        Assert.Equal(ChangeResult.NotConfirmed, await Set(new FakeWireless { SettlesAfter = null }, "speaker", true));
 
     [Theory]
     [InlineData("mouse", true, ChangeResult.NotSupported)]
     [InlineData("x", true, ChangeResult.DeviceUnavailable)]
-    [InlineData("fone", true, ChangeResult.Done)]
+    [InlineData("headset", true, ChangeResult.Done)]
     public async Task SendsNothingWhenThereIsNothingToDo(string id, bool isConnected, ChangeResult expected)
     {
         var wireless = new FakeWireless();
@@ -65,7 +65,7 @@ public sealed class TogglesConnection
         var wireless = new FakeWireless();
         var control = new DeviceControl(new FakeAudio(), wireless, new FakePairing(wireless), new SkippingClock());
         await Task.WhenAll(
-            control.SetConnectedAsync("fone", false, default), control.SetConnectedAsync("caixa", true, default));
+            control.SetConnectedAsync("headset", false, default), control.SetConnectedAsync("speaker", true, default));
 
         Assert.Equal(2, wireless.Requests.Count);
         Assert.Equal(1, wireless.MaxConcurrent);
@@ -84,7 +84,7 @@ public sealed class PairsAndUnpairs
     [InlineData(PairingOutcome.NotSupported, ChangeResult.NotSupported)]
     [InlineData(PairingOutcome.Unreachable, ChangeResult.Unreachable)]
     public async Task ReportsHowPairingEnded(PairingOutcome outcome, ChangeResult expected) =>
-        Assert.Equal(expected, await Control(new FakePairing(_wireless) { Outcome = outcome }).PairAsync("novo", default));
+        Assert.Equal(expected, await Control(new FakePairing(_wireless) { Outcome = outcome }).PairAsync("new", default));
 
     [Fact]
     public async Task OnlyPairsWhatWasFoundNearby()
@@ -98,7 +98,7 @@ public sealed class PairsAndUnpairs
     public async Task RemovesOnlyTheChosenDevice()
     {
         Assert.Equal(ChangeResult.Done, await Control(new FakePairing(_wireless)).UnpairAsync("mouse", default));
-        Assert.Equal(["fone", "caixa"], _wireless.Devices.Select(d => d.Id));
+        Assert.Equal(["headset", "speaker"], _wireless.Devices.Select(d => d.Id));
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public sealed class KeepsPreferences : IDisposable
     }
 
     [Theory]
-    [InlineData("lixo")]
+    [InlineData("garbage")]
     [InlineData("null")]
     [InlineData("{}")]
     public void FallsBackToDefaultAndReportsABrokenFile(string content)
@@ -199,7 +199,7 @@ public sealed class SpeaksTheContract
         [
             new PanelRead("1", new Panel(
                 [
-                    new("a", "Fones (X)", AudioFlow.Output, [AudioUsage.General, AudioUsage.Communications]),
+                    new("a", "Headphones (X)", AudioFlow.Output, [AudioUsage.General, AudioUsage.Communications]),
                     new("b", "Mic", AudioFlow.Input, []),
                 ],
                 [
@@ -211,8 +211,8 @@ public sealed class SpeaksTheContract
             new ChangeDone("2"),
             new RequestFailed("3", BridgeFailure.NotConfirmed),
             new DevicesChanged(),
-            new DiscoveryChanged(new Discovery(true, [new("n", "Novo", DeviceKind.Headphones)])),
-            new PairingPrompted(new PairingPrompt("Novo", "012345", true)),
+            new DiscoveryChanged(new Discovery(true, [new("n", "New", DeviceKind.Headphones)])),
+            new PairingPrompted(new PairingPrompt("New", "012345", true)),
             new PairingPrompted(null),
         ];
 
@@ -272,8 +272,8 @@ public sealed class SpeaksTheContract
             remove { }
         }
 
-        public IReadOnlyList<AudioDevice> ReadDevices() => throw new JsonException("quebrado");
+        public IReadOnlyList<AudioDevice> ReadDevices() => throw new JsonException("broken");
 
-        public void RequestDefault(AudioDevice device, AudioUsage usage) => throw new JsonException("quebrado");
+        public void RequestDefault(AudioDevice device, AudioUsage usage) => throw new JsonException("broken");
     }
 }

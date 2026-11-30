@@ -3,7 +3,7 @@ using Spike.Cli.Audio;
 
 namespace Spike.Cli;
 
-/// <summary>Opções globais da linha de comando; o resto dos argumentos segue como posicional.</summary>
+/// <summary>Global command-line options; the remaining arguments stay positional.</summary>
 internal sealed record CliOptions(IReadOnlyList<string> Positional, TimeSpan StatusTimeout, AudioRole? Role, int? Days)
 {
     private const int MaxDays = 36500;
@@ -27,7 +27,7 @@ internal sealed record CliOptions(IReadOnlyList<string> Positional, TimeSpan Sta
                     || parsed is < 1 or > MaxDays)
                 {
                     options = new CliOptions(positional, timeout, role, null);
-                    error = $"--days precisa de um número inteiro de 1 a {MaxDays}.";
+                    error = $"--days needs a whole number from 1 to {MaxDays}.";
                     return false;
                 }
 
@@ -42,7 +42,7 @@ internal sealed record CliOptions(IReadOnlyList<string> Positional, TimeSpan Sta
                 if (role is null)
                 {
                     options = new CliOptions(positional, timeout, null, days);
-                    error = "--role precisa ser geral ou chamadas.";
+                    error = "--role must be general or calls.";
                     return false;
                 }
 
@@ -61,7 +61,7 @@ internal sealed record CliOptions(IReadOnlyList<string> Positional, TimeSpan Sta
                 || seconds <= 0)
             {
                 options = new CliOptions(positional, timeout, role, days);
-                error = "--timeout precisa de um número de segundos maior que zero.";
+                error = "--timeout needs a number of seconds greater than zero.";
                 return false;
             }
 
@@ -75,8 +75,8 @@ internal sealed record CliOptions(IReadOnlyList<string> Positional, TimeSpan Sta
 
     private static AudioRole? ParseRole(string value) => value switch
     {
-        "geral" => AudioRole.General,
-        "chamadas" => AudioRole.Communications,
+        "general" => AudioRole.General,
+        "calls" => AudioRole.Communications,
         _ => null,
     };
 }

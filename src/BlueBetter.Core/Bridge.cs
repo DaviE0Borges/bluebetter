@@ -52,7 +52,7 @@ public sealed record DevicesChanged : BridgeMessage;
 
 public sealed record DiscoveryChanged(Discovery Discovery) : BridgeMessage;
 
-/// <param name="Prompt">Null fecha o pedido de código.</param>
+/// <param name="Prompt">Null closes the code prompt.</param>
 public sealed record PairingPrompted(PairingPrompt? Prompt) : BridgeMessage;
 
 public enum BridgeFailure
@@ -78,10 +78,10 @@ public static class BridgeJson
     public static string Write(BridgeMessage message) => JsonSerializer.Serialize(message, Options);
 
     public static BridgeRequest ReadRequest(string json) =>
-        JsonSerializer.Deserialize<BridgeRequest>(json, Options) ?? throw new JsonException("Pedido vazio.");
+        JsonSerializer.Deserialize<BridgeRequest>(json, Options) ?? throw new JsonException("Empty request.");
 }
 
-/// <summary>Atende os pedidos do painel. Não conhece janela, WebView nem sistema operacional.</summary>
+/// <summary>Answers the panel's requests. Knows nothing about windows, WebView or the operating system.</summary>
 public sealed class Bridge(
     IAudioSystem audio,
     IWirelessSystem wireless,

@@ -19,7 +19,7 @@ export const createQueryClient = (bridge: Bridge) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { networkMode: 'always' } } })
   queryClient.setQueryDefaults(QUERY_KEYS.panel, { networkMode: 'always' })
   bridge.subscribe({
-    // Um aviso no meio de um salvamento traria as preferências antigas de volta à tela.
+    // A notification mid-save would bring the old preferences back on screen.
     changed: () => {
       if (queryClient.isMutating({ mutationKey: [PREFERENCES_SCOPE.id] }) > 0) return
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.panel })
@@ -34,7 +34,7 @@ export const BridgeContext = createContext<Bridge | null>(null)
 
 export const useBridge = () => {
   const bridge = use(BridgeContext)
-  if (!bridge) throw new Error('BridgeContext ausente')
+  if (!bridge) throw new Error('BridgeContext is missing')
   return bridge
 }
 
@@ -46,7 +46,7 @@ export const usePanel = () => {
   }).data
 }
 
-// Estes dois só recebem avisos do aplicativo; nunca são buscados.
+// These two only receive notifications from the app; they are never fetched.
 export const useDiscovery = () =>
   useQuery<Discovery>({
     queryKey: QUERY_KEYS.discovery, queryFn: () => NO_DISCOVERY, initialData: NO_DISCOVERY, enabled: false,
@@ -103,7 +103,7 @@ export const useSavePreferences = () => {
 
   return useMutation({
     mutationKey,
-    // Um por vez e em ordem: arrastar um controle gera vários salvamentos seguidos.
+    // One at a time and in order: dragging a slider produces many saves in a row.
     scope: PREFERENCES_SCOPE,
     mutationFn: (preferences: Preferences) => bridge.savePreferences(preferences),
     onMutate: (preferences) => {

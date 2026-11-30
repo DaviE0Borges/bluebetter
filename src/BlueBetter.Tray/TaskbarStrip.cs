@@ -13,15 +13,15 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace BlueBetter.Tray;
 
 /// <summary>
-/// Caixa sobre a barra de tarefas com os aparelhos conectados e o nível da bateria de cada um.
-/// Fica por cima da barra em vez de dentro dela: o Windows 11 não aceita mais faixas de terceiros,
-/// e se anexar à janela do Explorer poderia travá-lo junto com este aplicativo.
+/// Strip over the taskbar with the connected devices and each one's battery level.
+/// It sits on top of the taskbar instead of inside it: Windows 11 no longer accepts third-party bands,
+/// and attaching to the Explorer window could hang it along with this app.
 /// </summary>
 internal sealed class TaskbarStrip : Form
 {
     private const int FollowIntervalMs = 400;
 
-    // Medidas em pixels lógicos (100%).
+    // Sizes in logical pixels (100%).
     private const int Gap = 6;
     private const int Padding96 = 14;
     private const int IconWidth = 23;
@@ -32,7 +32,7 @@ internal sealed class TaskbarStrip : Form
     private const int BatteryTip = 2;
     private const int TextGap = 5;
 
-    // A caixa é menor que o painel: arredonda na mesma proporção.
+    // The strip is smaller than the panel: it rounds in the same proportion.
     private const double CornerRatio = 14.0 / 22;
     private const float OutlineWidth = 1.5f;
     private const string IconFamily = "Segoe Fluent Icons";
@@ -61,18 +61,18 @@ internal sealed class TaskbarStrip : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
         Cursor = Cursors.Hand;
-        Text = "Aparelhos conectados";
+        Text = "Connected devices";
         AccessibleRole = AccessibleRole.PushButton;
 
         ContextMenuStrip = new ContextMenuStrip();
-        ContextMenuStrip.Items.Add("Abrir", null, (_, _) => _panel.Open(Bounds));
-        ContextMenuStrip.Items.Add("Sair", null, (_, _) => Application.Exit());
+        ContextMenuStrip.Items.Add("Open", null, (_, _) => _panel.Open(Bounds));
+        ContextMenuStrip.Items.Add("Exit", null, (_, _) => Application.Exit());
 
         _monitor.Changed += OnDevicesChanged;
         _follow.Tick += (_, _) => Follow();
         _follow.Start();
 
-        // Clicar na barra a traz para a frente; o gancho devolve a caixa ao topo na hora, sem piscar.
+        // Clicking the taskbar brings it forward; the hook puts the strip back on top at once, with no flicker.
         _onForeground = (_, _, _, _, _, _, _) => Follow();
         _hook = PInvoke.SetWinEventHook(
             PInvoke.EVENT_SYSTEM_FOREGROUND, PInvoke.EVENT_SYSTEM_FOREGROUND, HMODULE.Null, _onForeground, 0, 0,
@@ -156,7 +156,7 @@ internal sealed class TaskbarStrip : Form
     private void OnDevicesChanged(object? sender, EventArgs e)
     {
         var description = _monitor.Connected.Count == 0
-            ? "Nenhum aparelho conectado"
+            ? "No device connected"
             : string.Join("\n", _monitor.Connected.Select(d => Describe(d) is { } percent ? $"{d.Name}: {percent}" : d.Name));
         AccessibleName = description;
         _tip.SetToolTip(this, description);
@@ -166,7 +166,7 @@ internal sealed class TaskbarStrip : Form
 
     private void Follow()
     {
-        // Sem barra (Explorer reiniciando), a caixa espera visível onde estava.
+        // With no taskbar (Explorer restarting), the strip waits, visible, where it was.
         if (IsDisposed)
         {
             return;
@@ -225,7 +225,7 @@ internal sealed class TaskbarStrip : Form
         return _preferences.ShowPercent ? width + Scale(TextGap) + Measure(percent, font) : width;
     }
 
-    /// <summary>Janela com transparência por pixel: é o que permite cantos redondos sem serrilhado.</summary>
+    /// <summary>Per-pixel transparent window: that is what allows smooth rounded corners.</summary>
     private void Render()
     {
         if (IsDisposed || Width <= 0 || Height <= 0)
@@ -303,7 +303,7 @@ internal sealed class TaskbarStrip : Form
         graphics.FillRectangle(
             brush, left + Scale(BatteryWidth), top + (body.Height * 0.3f), Scale(BatteryTip), body.Height * 0.4f);
 
-        // Carga mínima visível: uma bateria em 1% não pode parecer um desenho vazio.
+        // Minimum visible charge: a battery at 1% must not look empty.
         var inside = RectangleF.Inflate(body, -stroke * 1.4f, -stroke * 1.4f);
         inside.Width = Math.Max(stroke, inside.Width * percent / 100f);
         graphics.FillRectangle(brush, inside);
@@ -347,7 +347,7 @@ internal sealed class TaskbarStrip : Form
                 (HWND)Handle, screen, null, &size, memory, &origin, (COLORREF)0, &blend,
                 UPDATE_LAYERED_WINDOW_FLAGS.ULW_ALPHA))
             {
-                Serilog.Log.Warning(new Win32Exception(), "A caixa da barra não foi desenhada");
+                Serilog.Log.Warning(new Win32Exception(), "The taskbar strip was not drawn");
             }
         }
         finally
@@ -370,7 +370,7 @@ internal sealed class TaskbarStrip : Form
     private static string? Describe(WirelessDevice device) =>
         device.BatteryPercent?.ToString(CultureInfo.InvariantCulture) is { } percent ? $"{percent}%" : null;
 
-    // Códigos da fonte Segoe Fluent Icons, que acompanha o Windows 11.
+    // Glyphs from Segoe Fluent Icons, which ships with Windows 11.
     private static string ToGlyph(DeviceKind kind) => kind switch
     {
         DeviceKind.Headphones => "",

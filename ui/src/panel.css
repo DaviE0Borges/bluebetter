@@ -1,4 +1,4 @@
-/* Mesmas cores de src/BlueBetter.Tray/Theme.cs. As escolhidas pelo usuário vêm de theme.tsx. */
+/* Same colors as src/BlueBetter.Tray/Theme.cs. The ones the user picks come from theme.tsx. */
 :root {
   --chassis: light-dark(#f6f1e6, #13233a);
   --face: light-dark(#ebe3d2, #1c314e);
@@ -24,7 +24,7 @@
   color-scheme: dark;
 }
 
-/* Por cima de tudo e fixo: o contorno não rola com o conteúdo. */
+/* Fixed and above everything: the outline does not scroll with the content. */
 body::after {
   position: fixed;
   inset: 0;

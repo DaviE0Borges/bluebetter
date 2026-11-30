@@ -36,13 +36,13 @@ public sealed partial record Preferences(
     private static partial Regex HexColor();
 }
 
-/// <summary>Iniciar junto com o sistema operacional. Uma implementação por plataforma.</summary>
+/// <summary>Starts with the operating system. One implementation per platform.</summary>
 public interface IStartup
 {
     bool IsEnabled { get; set; }
 }
 
-/// <summary>Guarda as preferências em arquivo. Um arquivo ilegível vira o padrão, com aviso no log.</summary>
+/// <summary>Keeps preferences in a file. An unreadable file falls back to the defaults and is logged.</summary>
 public sealed class PreferencesStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -67,14 +67,14 @@ public sealed class PreferencesStore
 
     public event EventHandler? Changed;
 
-    /// <summary>Iniciar com o sistema vem sempre do sistema: dá para mudar por fora do aplicativo.</summary>
+    /// <summary>Startup always comes from the system: it can be changed outside the app.</summary>
     public Preferences Current => _saved with { StartWithSystem = _startup.IsEnabled };
 
     public void Save(Preferences preferences)
     {
         if (!preferences.IsValid)
         {
-            throw new ArgumentException("Preferências inválidas.", nameof(preferences));
+            throw new ArgumentException("Invalid preferences.", nameof(preferences));
         }
 
         lock (_writing)
@@ -84,7 +84,7 @@ public sealed class PreferencesStore
                 _startup.IsEnabled = preferences.StartWithSystem;
             }
 
-            // Troca atômica: cair no meio da escrita não pode corromper o arquivo.
+            // Atomic swap: a crash mid-write must not corrupt the file.
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
             var temporary = _file + ".tmp";
             File.WriteAllText(temporary, JsonSerializer.Serialize(preferences, JsonOptions));
@@ -105,11 +105,11 @@ public sealed class PreferencesStore
         try
         {
             var loaded = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(file), JsonOptions);
-            return loaded is { IsValid: true } ? loaded : throw new InvalidDataException("Preferências fora dos limites.");
+            return loaded is { IsValid: true } ? loaded : throw new InvalidDataException("Preferences out of range.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
-            reportProblem(exception, "Preferências ilegíveis; usando o padrão.");
+            reportProblem(exception, "Unreadable preferences; using the defaults.");
             return Preferences.Default;
         }
     }

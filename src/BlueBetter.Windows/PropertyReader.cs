@@ -5,7 +5,7 @@ using Windows.Win32.UI.Shell.PropertiesSystem;
 
 namespace BlueBetter.Windows;
 
-/// <summary>Lê valores de um IPropertyStore já liberando a memória nativa.</summary>
+/// <summary>Reads IPropertyStore values and frees the native memory.</summary>
 internal static class PropertyReader
 {
     public static unsafe Guid? ReadGuid(IPropertyStore store, PROPERTYKEY key)

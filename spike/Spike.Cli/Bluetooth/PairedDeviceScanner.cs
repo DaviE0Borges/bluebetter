@@ -4,8 +4,8 @@ using Windows.Devices.Enumeration;
 namespace Spike.Cli.Bluetooth;
 
 /// <summary>
-/// Lista os dispositivos pareados, clássicos e BLE.
-/// Um dispositivo "dual mode" pode aparecer duas vezes, uma por transporte; isso é esperado.
+/// Lists paired devices, classic and BLE.
+/// A dual-mode device can appear twice, once per transport; that is expected.
 /// </summary>
 public static class PairedDeviceScanner
 {
@@ -33,8 +33,8 @@ public static class PairedDeviceScanner
             using var device = await BluetoothDevice.FromIdAsync(info.Id).AsTask(ct);
             if (device is null)
             {
-                // O Windows lista o pareamento, mas não consegue abrir o dispositivo (driver ausente, por ex.).
-                Console.Error.WriteLine($"aviso: não foi possível abrir '{info.Name}' ({info.Id})");
+                // Windows lists the pairing but cannot open the device (missing driver, for example).
+                Console.Error.WriteLine($"warning: could not open '{info.Name}' ({info.Id})");
                 continue;
             }
 
@@ -64,7 +64,7 @@ public static class PairedDeviceScanner
             using var device = await BluetoothLEDevice.FromIdAsync(info.Id).AsTask(ct);
             if (device is null)
             {
-                Console.Error.WriteLine($"aviso: não foi possível abrir '{info.Name}' ({info.Id})");
+                Console.Error.WriteLine($"warning: could not open '{info.Name}' ({info.Id})");
                 continue;
             }
 
@@ -81,7 +81,7 @@ public static class PairedDeviceScanner
         return devices;
     }
 
-    /// <summary>Estado atual de conexão de um dispositivo clássico, lido de novo do Windows.</summary>
+    /// <summary>Current connection state of a classic device, read again from Windows.</summary>
     public static async Task<bool> IsClassicConnectedAsync(string deviceId, CancellationToken ct)
     {
         using var device = await BluetoothDevice.FromIdAsync(deviceId).AsTask(ct);
@@ -93,7 +93,7 @@ public static class PairedDeviceScanner
 
     private static string DescribeClassOfDevice(BluetoothClassOfDevice cod)
     {
-        // O nome do MinorClass já carrega o MajorClass como prefixo (ex.: "AudioVideoHeadphones").
+        // The MinorClass name already carries the MajorClass as a prefix (e.g. "AudioVideoHeadphones").
         var minor = cod.MinorClass.ToString();
         var major = cod.MajorClass.ToString();
         return minor.StartsWith(major, StringComparison.Ordinal) && minor.Length > major.Length
@@ -103,7 +103,7 @@ public static class PairedDeviceScanner
 
     private static string DescribeAppearance(BluetoothLEAppearance appearance)
     {
-        // Valores da especificação Bluetooth "Assigned Numbers" (categoria 0x0F = HID).
+        // Values from the Bluetooth "Assigned Numbers" specification (category 0x0F is HID).
         if (appearance.Category != BluetoothLEAppearanceCategories.HumanInterfaceDevice)
         {
             return $"appearance 0x{appearance.RawValue:X4}";

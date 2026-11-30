@@ -30,7 +30,7 @@ public sealed class WindowsPairing(Action<Exception?, string> reportProblem) : I
         {
             lock (_gate)
             {
-                // O mesmo aparelho dual mode é anunciado por clássico e BLE; fica o clássico, que leva áudio.
+                // A dual-mode device is advertised as both classic and BLE; keep classic, which carries audio.
                 var devices = _found.Values
                     .Where(i => !string.IsNullOrWhiteSpace(i.Name))
                     .GroupBy(i => i.Properties.TryGetValue(AddressProperty, out var address) ? address : i.Id)
@@ -110,7 +110,7 @@ public sealed class WindowsPairing(Action<Exception?, string> reportProblem) : I
             var outcome = ToOutcome(result.Status);
             if (outcome != PairingOutcome.Paired)
             {
-                reportProblem(null, $"Pareamento não concluído: {result.Status}");
+                reportProblem(null, $"Pairing not completed: {result.Status}");
             }
 
             return outcome;
@@ -143,7 +143,7 @@ public sealed class WindowsPairing(Action<Exception?, string> reportProblem) : I
                 var result = await info.Pairing.UnpairAsync().AsTask(ct);
                 if (result.Status is not (DeviceUnpairingResultStatus.Unpaired or DeviceUnpairingResultStatus.AlreadyUnpaired))
                 {
-                    reportProblem(null, $"Remoção não concluída: {result.Status}");
+                    reportProblem(null, $"Removal not completed: {result.Status}");
                 }
             }
         }
@@ -170,7 +170,7 @@ public sealed class WindowsPairing(Action<Exception?, string> reportProblem) : I
 
     private void OnUpdated(DeviceWatcher sender, DeviceInformationUpdate update)
     {
-        // Atualizações chegam a todo instante (sinal, por exemplo); só um nome novo muda a lista.
+        // Updates arrive constantly (signal strength, for example); only a new name changes the list.
         bool hasNewName;
         lock (_gate)
         {
@@ -217,7 +217,7 @@ public sealed class WindowsPairing(Action<Exception?, string> reportProblem) : I
                     e.Accept();
                     break;
                 case DevicePairingKinds.ConfirmPinMatch:
-                    // Sem resposta no prazo, recusa: aceitar sozinho anularia a conferência do código.
+                    // No answer in time means refusal: accepting on its own would defeat the code check.
                     var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     Interlocked.Exchange(ref _answer, answer)?.TrySetResult(false);
                     Prompted?.Invoke(this, new PairingPrompt(e.DeviceInformation.Name, e.Pin, NeedsAnswer: true));
@@ -231,8 +231,8 @@ public sealed class WindowsPairing(Action<Exception?, string> reportProblem) : I
         }
         catch (Exception exception)
         {
-            // Manipulador async void: uma exceção daqui derrubaria o aplicativo.
-            reportProblem(exception, "Falha ao responder ao pareamento.");
+            // async void handler: an exception here would take the app down.
+            reportProblem(exception, "Failed to answer the pairing request.");
         }
         finally
         {

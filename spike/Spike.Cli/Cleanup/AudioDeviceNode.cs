@@ -6,12 +6,12 @@ using Windows.Win32.Foundation;
 
 namespace Spike.Cli.Cleanup;
 
-/// <summary>Registro PnP de um endpoint de áudio, inclusive de aparelhos que não estão mais conectados.</summary>
+/// <summary>PnP record of an audio endpoint, including devices that are no longer connected.</summary>
 internal sealed record AudioDeviceNode(string? Name, DateTime? LastArrival, Guid? ContainerId)
 {
     private const string InstancePrefix = @"SWD\MMDEVAPI\";
 
-    /// <returns>Null quando o Windows não tem mais o registro do aparelho (endpoint órfão).</returns>
+    /// <returns>Null when Windows no longer has the device's record (orphan endpoint).</returns>
     public static unsafe AudioDeviceNode? Find(string endpointId)
     {
         uint node;
@@ -64,7 +64,7 @@ internal sealed record AudioDeviceNode(string? Name, DateTime? LastArrival, Guid
     {
         if (result != CONFIGRET.CR_SUCCESS)
         {
-            throw new InvalidOperationException($"O Windows recusou a leitura do dispositivo: {result}");
+            throw new InvalidOperationException($"Windows refused to read the device: {result}");
         }
     }
 }

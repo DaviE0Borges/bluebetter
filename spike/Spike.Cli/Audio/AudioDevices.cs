@@ -12,7 +12,7 @@ internal enum AudioFlow
     Input,
 }
 
-/// <summary>O Windows guarda um dispositivo padrão para cada papel.</summary>
+/// <summary>Windows keeps one default device per role.</summary>
 internal enum AudioRole
 {
     General,
@@ -22,7 +22,7 @@ internal enum AudioRole
 
 internal sealed record AudioDevice(string Id, string Name, AudioFlow Flow, bool IsActive, bool IsAbsent);
 
-/// <summary>Leitura dos dispositivos de áudio e de quais são os padrões.</summary>
+/// <summary>Reads audio devices and which ones are the defaults.</summary>
 internal static class AudioDevices
 {
     private const DEVICE_STATE AllStates =
@@ -37,7 +37,7 @@ internal static class AudioDevices
 
         foreach (var flow in Enum.GetValues<AudioFlow>())
         {
-            // Inclui os inativos para explicar por que não podem virar padrão, em vez de "não encontrado".
+            // Includes inactive ones to explain why they cannot become the default, instead of "not found".
             enumerator.EnumAudioEndpoints(ToNative(flow), AllStates, out var endpoints);
             endpoints.GetCount(out var count);
             for (uint i = 0; i < count; i++)
@@ -46,7 +46,7 @@ internal static class AudioDevices
                 endpoint.GetState(out var state);
                 devices.Add(new AudioDevice(
                     ReadId(endpoint),
-                    ReadName(endpoint, state, nameKey) ?? "(sem nome)",
+                    ReadName(endpoint, state, nameKey) ?? "(unnamed)",
                     flow,
                     state == DEVICE_STATE.DEVICE_STATE_ACTIVE,
                     state == DEVICE_STATE.DEVICE_STATE_NOTPRESENT));
@@ -56,7 +56,7 @@ internal static class AudioDevices
         return devices;
     }
 
-    /// <returns>ID do padrão, ou null quando o Windows não tem nenhum para esse papel.</returns>
+    /// <returns>The default's id, or null when Windows has none for that role.</returns>
     public static string? GetDefaultId(AudioFlow flow, AudioRole role)
     {
         var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
@@ -91,7 +91,7 @@ internal static class AudioDevices
         }
         catch (COMException) when (state != DEVICE_STATE.DEVICE_STATE_ACTIVE)
         {
-            // Endpoint órfão: o Windows ainda o lista, mas o aparelho por trás dele não existe mais.
+            // Orphan endpoint: Windows still lists it, but the device behind it is gone.
             return null;
         }
     }

@@ -8,7 +8,7 @@ import { createQueryClient } from './use-panel'
 import { createWebViewBridge } from './webview-bridge'
 
 const root = document.getElementById('root')
-if (!root) throw new Error('#root ausente')
+if (!root) throw new Error('#root is missing')
 
 const host = window.chrome?.webview
 const bridge = host ? createWebViewBridge(host) : createDemoBridge()

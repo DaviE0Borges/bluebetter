@@ -6,7 +6,7 @@ public enum AudioFlow
     Input,
 }
 
-/// <summary>General inclui multimídia: o Windows muda os dois juntos.</summary>
+/// <summary>General includes multimedia: Windows changes both together.</summary>
 public enum AudioUsage
 {
     General,
@@ -26,8 +26,8 @@ public enum DeviceKind
 
 public sealed record AudioDevice(string Id, string Name, AudioFlow Flow, IReadOnlyList<AudioUsage> DefaultFor);
 
-/// <param name="CanToggle">O computador consegue conectar e desconectar; alguns aparelhos só conectam sozinhos.</param>
-/// <param name="LastConnected">Null quando o sistema não informa.</param>
+/// <param name="CanToggle">The computer can connect and disconnect it; some devices only connect on their own.</param>
+/// <param name="LastConnected">Null when the system does not report it.</param>
 public sealed record WirelessDevice(
     string Id,
     string Name,
@@ -37,24 +37,24 @@ public sealed record WirelessDevice(
     int? BatteryPercent,
     DateTimeOffset? LastConnected = null);
 
-/// <summary>Áudio do sistema operacional. Uma implementação por plataforma.</summary>
+/// <summary>The operating system's audio. One implementation per platform.</summary>
 public interface IAudioSystem
 {
     event EventHandler? Changed;
 
-    /// <returns>Só os dispositivos ativos.</returns>
+    /// <returns>Active devices only.</returns>
     IReadOnlyList<AudioDevice> ReadDevices();
 
     void RequestDefault(AudioDevice device, AudioUsage usage);
 }
 
-/// <summary>Aparelhos sem fio do sistema operacional. Uma implementação por plataforma.</summary>
+/// <summary>The operating system's wireless devices. One implementation per platform.</summary>
 public interface IWirelessSystem
 {
     Task<IReadOnlyList<WirelessDevice>> ReadDevicesAsync(CancellationToken ct);
 
     Task RequestConnectionAsync(WirelessDevice device, bool isConnected, CancellationToken ct);
 
-    /// <summary>O aparelho está mesmo no estado pedido, inclusive pronto para tocar som se for de áudio.</summary>
+    /// <summary>The device really is in the requested state, including ready to play sound if it is an audio device.</summary>
     Task<bool> IsSettledAsync(WirelessDevice device, bool isConnected, CancellationToken ct);
 }

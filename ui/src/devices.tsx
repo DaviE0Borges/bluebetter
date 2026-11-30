@@ -4,16 +4,16 @@ import { KindIcon } from './icons'
 import { usePanel, useSetConnected } from './use-panel'
 
 const describeBattery = ({ batteryPercent, isConnected }: WirelessDevice) => {
-  if (batteryPercent === null) return 'Bateria não informada'
-  return isConnected ? `Bateria em ${batteryPercent}%` : `Última bateria conhecida: ${batteryPercent}%`
+  if (batteryPercent === null) return 'Battery not reported'
+  return isConnected ? `Battery at ${batteryPercent}%` : `Last known battery: ${batteryPercent}%`
 }
 
 const DeviceRow = ({ device }: { device: WirelessDevice }) => {
   const setConnected = useSetConnected()
   const { lowBatteryPercent } = usePanel().preferences
   const { isConnected, batteryPercent } = device
-  const action = isConnected ? 'Desconectar' : 'Conectar'
-  const busyAction = isConnected ? 'Desconectando…' : 'Conectando…'
+  const action = isConnected ? 'Disconnect' : 'Connect'
+  const busyAction = isConnected ? 'Disconnecting…' : 'Connecting…'
 
   return (
     <li className="device" data-connected={isConnected}>
@@ -40,8 +40,8 @@ const DeviceRow = ({ device }: { device: WirelessDevice }) => {
       {setConnected.isError && (
         <p className="alert" role="alert">
           {isConnected
-            ? 'O aparelho continua conectado. Tente de novo.'
-            : 'O aparelho não respondeu. Ligue-o, aproxime do computador e tente de novo.'}
+            ? 'The device is still connected. Try again.'
+            : 'The device did not respond. Turn it on, bring it closer, and try again.'}
         </p>
       )}
     </li>
@@ -62,16 +62,16 @@ export const Devices = ({ devices }: { devices: WirelessDevice[] }) => {
   const selfConnecting = devices.filter((device) => !isActionable(device))
 
   if (devices.length === 0) {
-    return <p className="empty">Nenhum aparelho pareado. Pareie pelo sistema e ele aparece aqui.</p>
+    return <p className="empty">No paired devices. Add one in the Bluetooth tab.</p>
   }
 
   return (
-    <section className="devices" aria-label="Aparelhos">
+    <section className="devices" aria-label="Devices">
       <Rows devices={actionable} />
       {selfConnecting.length > 0 && (
         <details>
-          <summary>Outros pareados ({selfConnecting.length})</summary>
-          <p className="empty">Estes conectam sozinhos quando você liga o aparelho.</p>
+          <summary>Other paired devices ({selfConnecting.length})</summary>
+          <p className="empty">These connect on their own when you turn them on.</p>
           <Rows devices={selfConnecting} />
         </details>
       )}

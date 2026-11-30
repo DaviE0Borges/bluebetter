@@ -5,11 +5,11 @@ import { useSwitchDefault } from './use-panel'
 
 const USAGES: readonly AudioUsage[] = ['general', 'communications']
 const USAGE_LABELS: Record<AudioFlow, Record<AudioUsage, string>> = {
-  output: { general: 'Som', communications: 'Chamadas' },
-  input: { general: 'Gravação', communications: 'Chamadas' },
+  output: { general: 'Sound', communications: 'Calls' },
+  input: { general: 'Recording', communications: 'Calls' },
 }
 
-// A geometria vive aqui e vai pro CSS por variáveis, para cabo e tomada nunca se desalinharem.
+// The geometry lives here and reaches CSS through variables, so cables and jacks never drift apart.
 const ROW_HEIGHT = 54
 const JACK_OFFSET = { general: -13, communications: 13 } as const
 const PLUG_X = 62
@@ -34,7 +34,7 @@ export const Patchbay = ({ flow, devices }: { flow: AudioFlow; devices: AudioDev
   const pending = switchDefault.isPending ? switchDefault.variables : null
 
   if (devices.length === 0) {
-    return <p className="empty">Nenhum dispositivo ativo. Conecte um aparelho e ele aparece aqui.</p>
+    return <p className="empty">No active device. Connect one and it shows up here.</p>
   }
 
   return (
@@ -89,7 +89,7 @@ export const Patchbay = ({ flow, devices }: { flow: AudioFlow; devices: AudioDev
       </div>
       {switchDefault.isError && (
         <p className="alert" role="alert">
-          O sistema não confirmou a troca. Veja se o aparelho ainda está ligado e tente de novo.
+          The system did not confirm the switch. Check that the device is still on and try again.
         </p>
       )}
     </>

@@ -5,12 +5,12 @@ import { byMostRecent, describeLastConnected } from './last-connected'
 import { failureReason, usePair, usePairingAnswer, usePairingPrompt, useDiscovery, useSetDiscovery, useUnpair } from './use-panel'
 
 const PAIR_ERRORS: Partial<Record<FailureReason, string>> = {
-  refused: 'O pareamento foi recusado. Confira o código e tente de novo.',
-  notSupported: 'Este aparelho pede um tipo de pareamento que o painel não faz. Use as Configurações do Windows.',
-  unreachable: 'O aparelho não respondeu. Deixe-o em modo de pareamento, por perto, e tente de novo.',
-  deviceUnavailable: 'O aparelho saiu da busca. Procure de novo.',
+  refused: 'Pairing was refused. Check the code and try again.',
+  notSupported: 'This device needs a kind of pairing BlueBetter does not support. Use Windows Settings.',
+  unreachable: 'The device did not respond. Put it in pairing mode, keep it close, and try again.',
+  deviceUnavailable: 'The device is no longer in range. Search again.',
 }
-const PAIR_FALLBACK = 'O pareamento falhou. Tente de novo.'
+const PAIR_FALLBACK = 'Pairing failed. Try again.'
 
 const Prompt = () => {
   const prompt = usePairingPrompt()
@@ -18,17 +18,17 @@ const Prompt = () => {
   if (!prompt) return null
 
   return (
-    <section className="prompt" role="alertdialog" aria-label="Código de pareamento">
+    <section className="prompt" role="alertdialog" aria-label="Pairing code">
       <p>
         {prompt.needsAnswer
-          ? `O código abaixo é igual ao que aparece em ${prompt.deviceName}?`
-          : `Digite este código em ${prompt.deviceName}.`}
+          ? `Does this code match the one on ${prompt.deviceName}?`
+          : `Type this code on ${prompt.deviceName}.`}
       </p>
       <strong className="pin">{prompt.pin}</strong>
       {prompt.needsAnswer && (
         <div className="buttons">
-          <button type="button" className="action" data-primary onClick={() => answer.mutate(true)}>É igual</button>
-          <button type="button" className="action" onClick={() => answer.mutate(false)}>É diferente</button>
+          <button type="button" className="action" data-primary onClick={() => answer.mutate(true)}>It matches</button>
+          <button type="button" className="action" onClick={() => answer.mutate(false)}>It does not match</button>
         </div>
       )}
     </section>
@@ -52,16 +52,16 @@ const Nearby = ({ discovery }: { discovery: Discovery }) => {
               type="button"
               className="action"
               data-primary
-              aria-label={`Parear ${device.name}`}
+              aria-label={`Pair ${device.name}`}
               disabled={pair.isPending}
               onClick={() => pair.mutate(device.id)}
             >
-              {pair.isPending && pair.variables === device.id ? 'Pareando…' : 'Parear'}
+              {pair.isPending && pair.variables === device.id ? 'Pairing…' : 'Pair'}
             </button>
           </li>
         ))}
       </ul>
-      {pair.isSuccess && <p className="success" role="status">Aparelho pareado.</p>}
+      {pair.isSuccess && <p className="success" role="status">Device paired.</p>}
       {pair.isError && <p className="alert" role="alert">{(reason && PAIR_ERRORS[reason]) ?? PAIR_FALLBACK}</p>}
     </>
   )
@@ -72,9 +72,9 @@ const PairNew = () => {
   const setDiscovery = useSetDiscovery()
 
   return (
-    <section aria-label="Conectar aparelho novo">
+    <section aria-label="Add a device">
       <div className="heading">
-        <h2>Conectar novo</h2>
+        <h2>Add a device</h2>
         <button
           type="button"
           className="action"
@@ -82,16 +82,16 @@ const PairNew = () => {
           disabled={setDiscovery.isPending}
           onClick={() => setDiscovery.mutate(!discovery.isSearching)}
         >
-          {discovery.isSearching ? 'Parar busca' : 'Procurar aparelhos'}
+          {discovery.isSearching ? 'Stop searching' : 'Search'}
         </button>
       </div>
       <p className="empty" aria-live="polite">
         {discovery.isSearching
-          ? 'Procurando. Deixe o aparelho em modo de pareamento e por perto.'
-          : 'A busca dura um minuto e para quando o painel fecha.'}
+          ? 'Searching. Put the device in pairing mode and keep it close.'
+          : 'The search lasts one minute and stops when the panel closes.'}
       </p>
       {setDiscovery.isError && (
-        <p className="alert" role="alert">A busca não começou. Veja se o Bluetooth do computador está ligado.</p>
+        <p className="alert" role="alert">The search did not start. Check that Bluetooth is on.</p>
       )}
       <Prompt />
       <Nearby discovery={discovery} />
@@ -108,38 +108,38 @@ const PairedRow = ({ device }: { device: WirelessDevice }) => {
       <KindIcon kind={device.kind} />
       <div className="device-text">
         <strong title={device.name}>{device.name}</strong>
-        <span className="battery">{device.isConnected ? 'Conectado agora' : describeLastConnected(device.lastConnected)}</span>
+        <span className="battery">{device.isConnected ? 'Connected now' : describeLastConnected(device.lastConnected)}</span>
       </div>
       {!isConfirming && (
-        <button type="button" className="action" aria-label={`Remover ${device.name}`} onClick={() => setIsConfirming(true)}>
-          Remover
+        <button type="button" className="action" aria-label={`Remove ${device.name}`} onClick={() => setIsConfirming(true)}>
+          Remove
         </button>
       )}
       {isConfirming && (
         <div className="confirm">
           <p>
-            {device.isConnected && 'Ele está em uso agora e vai desconectar. '}
-            Para usar de novo, será preciso parear outra vez.
+            {device.isConnected && 'It is in use and will disconnect. '}
+            You will need to pair it again to use it.
           </p>
           <div className="buttons">
             <button
               type="button"
               className="action"
               data-danger
-              aria-label={`Remover ${device.name} de vez`}
+              aria-label={`Remove ${device.name} for good`}
               disabled={unpair.isPending}
               onClick={() => unpair.mutate(device.id)}
             >
-              {unpair.isPending ? 'Removendo…' : 'Remover'}
+              {unpair.isPending ? 'Removing…' : 'Remove'}
             </button>
             <button type="button" className="action" disabled={unpair.isPending} onClick={() => setIsConfirming(false)}>
-              Manter
+              Keep
             </button>
           </div>
         </div>
       )}
       {unpair.isError && (
-        <p className="alert" role="alert">O Windows não confirmou a remoção. Tente de novo ou use as Configurações.</p>
+        <p className="alert" role="alert">Windows did not confirm the removal. Try again or use Settings.</p>
       )}
     </li>
   )
@@ -148,9 +148,9 @@ const PairedRow = ({ device }: { device: WirelessDevice }) => {
 export const BluetoothTab = ({ devices }: { devices: WirelessDevice[] }) => (
   <>
     <PairNew />
-    <section className="section" aria-label="Aparelhos pareados">
-      <h2>Pareados</h2>
-      {devices.length === 0 && <p className="empty">Nenhum aparelho pareado. Procure um acima.</p>}
+    <section className="section" aria-label="Paired devices">
+      <h2>Paired</h2>
+      {devices.length === 0 && <p className="empty">No paired devices. Search for one above.</p>}
       <ul>
         {devices.toSorted(byMostRecent).map((device) => (
           <PairedRow key={device.id} device={device} />
