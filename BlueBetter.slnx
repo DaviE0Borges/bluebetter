@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/spike/">
+    <Project Path="spike/Spike.Cli/Spike.Cli.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/BlueBetter.Core/BlueBetter.Core.csproj" />
+    <Project Path="src/BlueBetter.Tray/BlueBetter.Tray.csproj" />
+    <Project Path="src/BlueBetter.Windows/BlueBetter.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BlueBetter.Core.Tests/BlueBetter.Core.Tests.csproj" />
+  </Folder>
+</Solution>

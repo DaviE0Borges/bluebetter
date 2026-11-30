@@ -55,7 +55,7 @@ const Panel = () => {
     <>
       <ThemeStyle preferences={preferences} />
       <main className="panel">
-        <h1 className="visually-hidden">Dispositivos</h1>
+        <h1 className="visually-hidden">BlueBetter</h1>
         <div className="top">
           <Logo />
           <div className="tabs" role="tablist">

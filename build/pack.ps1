@@ -11,8 +11,8 @@ $root = Split-Path $PSScriptRoot
 $app = Join-Path $root 'artifacts\app'
 $installer = Join-Path $root 'artifacts\installer'
 
-# Must differ from the data folder (%LocalAppData%\AppBandeja): uninstalling deletes the package folder.
-$packageId = 'AppBandeja.Desktop'
+# Must differ from the data folder (%LocalAppData%\BlueBetter): uninstalling deletes the package folder.
+$packageId = 'BlueBetter.Desktop'
 
 function Invoke-Step([string] $name, [scriptblock] $step) {
     Write-Host "== $name"
@@ -35,15 +35,15 @@ try {
     }
     finally { Pop-Location }
 
-    Invoke-Step 'Core tests' { dotnet test tests/AppBandeja.Core.Tests --configuration Release --nologo }
+    Invoke-Step 'Core tests' { dotnet test tests/BlueBetter.Core.Tests --configuration Release --nologo }
     Invoke-Step 'Publish' {
-        dotnet publish src/AppBandeja.Tray --configuration Release --runtime win-x64 --self-contained `
+        dotnet publish src/BlueBetter.Tray --configuration Release --runtime win-x64 --self-contained `
             --output $app --nologo "-p:Version=$Version" '-p:DebugType=embedded' '-p:ContinuousIntegrationBuild=true'
     }
     Invoke-Step 'Restore tools' { dotnet tool restore }
     Invoke-Step 'Installer' {
-        dotnet vpk pack --packId $packageId --packVersion $Version --packDir $app --mainExe app-bandeja.exe `
-            --packTitle 'App Bandeja' --packAuthors 'Davi Borges' --runtime win-x64 --framework webview2 `
+        dotnet vpk pack --packId $packageId --packVersion $Version --packDir $app --mainExe BlueBetter.exe `
+            --packTitle 'BlueBetter' --packAuthors 'Davi Borges' --icon assets/bluebetter.ico --runtime win-x64 --framework webview2 `
             --shortcuts StartMenuRoot --outputDir $installer
     }
 }

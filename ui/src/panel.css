@@ -1,4 +1,4 @@
-/* Mesmas cores de src/AppBandeja.Tray/Theme.cs. As escolhidas pelo usuário vêm de theme.tsx. */
+/* Mesmas cores de src/BlueBetter.Tray/Theme.cs. As escolhidas pelo usuário vêm de theme.tsx. */
 :root {
   --chassis: light-dark(#f6f1e6, #13233a);
   --face: light-dark(#ebe3d2, #1c314e);

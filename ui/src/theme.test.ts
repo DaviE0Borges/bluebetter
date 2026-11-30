@@ -3,7 +3,7 @@ import { DEFAULT_PREFERENCES } from './bridge'
 import { contrast, logoWave, readable, tone } from './theme'
 
 const css = readFileSync('src/panel.css', 'utf8')
-const themeCs = readFileSync('../src/AppBandeja.Tray/Theme.cs', 'utf8')
+const themeCs = readFileSync('../src/BlueBetter.Tray/Theme.cs', 'utf8')
 
 const cssColor = (name: string) => {
   const [, light, dark] = new RegExp(`--${name}: light-dark\\((#\\w{6}), (#\\w{6})\\)`).exec(css) ?? []
