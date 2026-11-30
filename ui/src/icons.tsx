@@ -1,0 +1,29 @@
+import type { AudioFlow, AudioUsage, DeviceKind } from './bridge'
+
+const KIND_PATHS: Record<DeviceKind, string> = {
+  headphones: 'M4 15v-2a8 8 0 0 1 16 0v2M4 15h3v5H5a1 1 0 0 1-1-1zM20 15h-3v5h2a1 1 0 0 0 1-1z',
+  speaker: 'M7 3h10v18H7zM12 7v.01M9.5 14.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
+  mouse: 'M12 3a5 5 0 0 1 5 5v8a5 5 0 0 1-10 0V8a5 5 0 0 1 5-5zM12 7v3',
+  keyboard: 'M3 7h18v10H3zM7 11v.01M11 11v.01M15 11v.01M8 14h8',
+  gamepad: 'M8 8h8a5 5 0 0 1 5 5c0 5-3 5-5 2H8c-2 3-5 3-5-2a5 5 0 0 1 5-5zM8 11v3M6.500 12.500h3M16 12v.01',
+  phone: 'M8 3h8v18H8zM11 18h2',
+  other: 'M8 8l8 8-4 4V4l4 4-8 8',
+}
+
+const USAGE_PATHS: Record<AudioUsage, string> = {
+  general: 'M4 10v4h3l5 4V6l-5 4zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11',
+  communications: 'M6 4h3l1.500 4.500-2 1.500a11 11 0 0 0 5.500 5.500l1.500-2L20 15v3a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2z',
+}
+
+const MICROPHONE_PATH = 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4'
+
+const Glyph = ({ path }: { path: string }) => (
+  <svg className="glyph" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={path} />
+  </svg>
+)
+
+export const KindIcon = ({ kind }: { kind: DeviceKind }) => <Glyph path={KIND_PATHS[kind]} />
+export const UsageIcon = ({ usage, flow }: { usage: AudioUsage; flow: AudioFlow }) => (
+  <Glyph path={flow === 'input' && usage === 'general' ? MICROPHONE_PATH : USAGE_PATHS[usage]} />
+)
