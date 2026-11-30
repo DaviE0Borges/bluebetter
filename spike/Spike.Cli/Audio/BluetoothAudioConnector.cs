@@ -26,24 +26,40 @@ public sealed record FilterCommandResult(string FilterId, IReadOnlyList<string> 
 }
 
 /// <summary>
-/// Conecta/desconecta dispositivos de áudio Bluetooth SEM desparear, pedindo ao driver de áudio
-/// Bluetooth do Windows (KSPROPSETID_BtAudio) um "one-shot reconnect/disconnect".
-/// Mesmo mecanismo do botão "Conectar" das Configurações.
+/// Conecta dispositivos de áudio Bluetooth já pareados, pedindo ao driver de áudio
+/// Bluetooth do Windows (KSPROPSETID_BtAudio) um "one-shot reconnect".
+/// Para desconectar, ver BluetoothLink.
 ///
 /// Caminho: endpoint de áudio → topologia → ID do driver ligado ao conector → driver como IMMDevice → IKsControl → propriedade KS.
 /// Todas as interfaces, GUIDs e constantes vêm do CsWin32 (NativeMethods.txt), nada escrito à mão.
 /// </summary>
 internal static class BluetoothAudioConnector
 {
-    public static IReadOnlyList<FilterCommandResult> Send(Guid containerId, BluetoothAudioAction action)
+    public static IReadOnlyList<FilterCommandResult> RequestConnect(Guid containerId) =>
+        [.. FindFiltersForContainer(containerId).Select(f => new FilterCommandResult(
+            f.FilterId,
+            f.EndpointNames,
+            SendProperty(f.KsControl, KSPROPERTY_BTAUDIO.KSPROPERTY_ONESHOT_RECONNECT)))];
+
+    /// <summary>O link Bluetooth sobe antes do áudio; só há som quando existe uma saída ativa.</summary>
+    public static bool HasActiveOutput(Guid containerId)
     {
-        var filters = FindFiltersForContainer(containerId);
+        var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        enumerator.EnumAudioEndpoints(EDataFlow.eRender, DEVICE_STATE.DEVICE_STATE_ACTIVE, out var endpoints);
 
-        var property = action == BluetoothAudioAction.Connect
-            ? KSPROPERTY_BTAUDIO.KSPROPERTY_ONESHOT_RECONNECT
-            : KSPROPERTY_BTAUDIO.KSPROPERTY_ONESHOT_DISCONNECT;
+        var containerIdKey = ToPropertyKey(PInvoke.DEVPKEY_Device_ContainerId);
+        endpoints.GetCount(out var count);
+        for (uint i = 0; i < count; i++)
+        {
+            endpoints.Item(i, out var endpoint);
+            endpoint.OpenPropertyStore(STGM.STGM_READ, out var properties);
+            if (ReadGuid(properties, containerIdKey) == containerId)
+            {
+                return true;
+            }
+        }
 
-        return [.. filters.Select(f => new FilterCommandResult(f.FilterId, f.EndpointNames, SendProperty(f.KsControl, property)))];
+        return false;
     }
 
     private sealed record FilterHandle(string FilterId, List<string> EndpointNames, IKsControl KsControl);

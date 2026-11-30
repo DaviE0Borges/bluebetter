@@ -19,3 +19,9 @@ IKsControl
 KSPROPSETID_BtAudio
 KSPROPERTY_BTAUDIO
 KSPROPERTY_TYPE_GET
+
+// Rádio Bluetooth: derrubar a conexão de um dispositivo sem desparear
+BluetoothFindFirstRadio
+BluetoothFindNextRadio
+BluetoothFindRadioClose
+DeviceIoControl

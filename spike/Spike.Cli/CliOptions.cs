@@ -5,7 +5,7 @@ namespace Spike.Cli;
 /// <summary>Opções globais da linha de comando; o resto dos argumentos segue como posicional.</summary>
 internal sealed record CliOptions(IReadOnlyList<string> Positional, TimeSpan StatusTimeout)
 {
-    public static readonly TimeSpan DefaultStatusTimeout = TimeSpan.FromSeconds(15);
+    public static readonly TimeSpan DefaultStatusTimeout = TimeSpan.FromSeconds(30);
 
     public static bool TryParse(string[] args, out CliOptions options, out string? error)
     {

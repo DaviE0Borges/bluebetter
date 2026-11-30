@@ -1,5 +1,6 @@
 using Spike.Cli;
 using Spike.Cli.Audio;
+using Spike.Cli.Battery;
 using Spike.Cli.Bluetooth;
 
 const string Usage = """
@@ -9,11 +10,12 @@ const string Usage = """
       bt list                         lista os dispositivos Bluetooth pareados e se estão conectados
       bt connect <nome|endereço>      conecta um dispositivo de áudio pareado (sem parear de novo)
       bt disconnect <nome|endereço>   desconecta um dispositivo de áudio SEM esquecer o pareamento
+      battery                         mostra a bateria dos dispositivos pareados
 
     <nome|endereço>: parte do nome (ex.: "jbl") ou o endereço (ex.: AA:BB:CC:DD:EE:FF ou AABBCCDDEEFF)
 
     opções:
-      --timeout <segundos>   quanto esperar o novo estado em connect/disconnect (padrão: 15)
+      --timeout <segundos>   quanto esperar o novo estado em connect/disconnect (padrão: 30)
     """;
 
 if (!CliOptions.TryParse(args, out var options, out var optionsError))
@@ -39,6 +41,7 @@ try
         ["bt", "list"] => await BluetoothListAsync(cts.Token),
         ["bt", "connect", var query] => await BluetoothAudioCommandAsync(query, BluetoothAudioAction.Connect, statusTimeout, cts.Token),
         ["bt", "disconnect", var query] => await BluetoothAudioCommandAsync(query, BluetoothAudioAction.Disconnect, statusTimeout, cts.Token),
+        ["battery"] => await BatteryAsync(cts.Token),
         _ => PrintUsage(),
     };
 }
@@ -52,6 +55,12 @@ catch (Exception ex)
     // Protótipo: falha alta e completa, com stack trace, para diagnosticar a API.
     Console.Error.WriteLine($"erro: {ex}");
     return 1;
+}
+
+static async Task<int> BatteryAsync(CancellationToken ct)
+{
+    var settings = await SpikeSettings.LoadAsync(ct);
+    return await BatteryCommand.RunAsync([new PnpBatteryProvider(settings.Battery), new GattBatteryProvider()], ct);
 }
 
 static async Task<int> BluetoothListAsync(CancellationToken ct)
@@ -77,6 +86,31 @@ static async Task<int> BluetoothListAsync(CancellationToken ct)
     return 0;
 }
 
+static bool RequestConnect(PairedDevice device)
+{
+    if (device.ContainerId is not { } containerId)
+    {
+        Console.Error.WriteLine($"o Windows não informou o ContainerId de '{device.Name}'; não dá para achar o áudio dele.");
+        return false;
+    }
+
+    var results = BluetoothAudioConnector.RequestConnect(containerId);
+    if (results.Count == 0)
+    {
+        Console.Error.WriteLine("nenhum driver de áudio Bluetooth encontrado para esse dispositivo.");
+        return false;
+    }
+
+    foreach (var r in results)
+    {
+        var outcome = r.Succeeded ? "ok" : $"FALHOU (HRESULT 0x{r.HResult:X8})";
+        Console.WriteLine($"  driver: {outcome}  ← {string.Join(", ", r.EndpointNames)}");
+        Console.WriteLine($"          {r.FilterId}");
+    }
+
+    return results.Any(r => r.Succeeded);
+}
+
 static async Task<int> BluetoothAudioCommandAsync(string query, BluetoothAudioAction action, TimeSpan statusTimeout, CancellationToken ct)
 {
     // Áudio Bluetooth (A2DP/HFP) é sempre clássico; BLE fica de fora deste comando.
@@ -99,31 +133,21 @@ static async Task<int> BluetoothAudioCommandAsync(string query, BluetoothAudioAc
     }
 
     var device = matches[0];
-    if (device.ContainerId is not { } containerId)
-    {
-        Console.Error.WriteLine($"o Windows não informou o ContainerId de '{device.Name}'; não dá para achar o áudio dele.");
-        return 1;
-    }
-
     var verb = action == BluetoothAudioAction.Connect ? "conectar" : "desconectar";
     Console.WriteLine($"{verb}: {device.Name} ({device.Address}), estado atual: {(device.IsConnected ? "conectado" : "pareado")}");
 
-    var results = BluetoothAudioConnector.Send(containerId, action);
-    if (results.Count == 0)
+    if (device.IsConnected == (action == BluetoothAudioAction.Connect))
     {
-        Console.Error.WriteLine("nenhum driver de áudio Bluetooth encontrado para esse dispositivo.");
-        Console.Error.WriteLine("ele é de áudio? (controles e mouses usam outro caminho, ainda não implementado)");
-        return 1;
+        Console.WriteLine("já está nesse estado; nenhum comando enviado.");
+        return 0;
     }
 
-    foreach (var r in results)
+    if (action == BluetoothAudioAction.Disconnect)
     {
-        var outcome = r.Succeeded ? "ok" : $"FALHOU (HRESULT 0x{r.HResult:X8})";
-        Console.WriteLine($"  driver: {outcome}  ← {string.Join(", ", r.EndpointNames)}");
-        Console.WriteLine($"          {r.FilterId}");
+        var settings = await SpikeSettings.LoadAsync(ct);
+        BluetoothLink.Disconnect(device, settings.Bluetooth);
     }
-
-    if (!results.Any(r => r.Succeeded))
+    else if (!RequestConnect(device))
     {
         return 1;
     }
@@ -134,7 +158,9 @@ static async Task<int> BluetoothAudioCommandAsync(string query, BluetoothAudioAc
     var deadline = DateTime.UtcNow + statusTimeout;
     while (DateTime.UtcNow < deadline)
     {
-        if (await PairedDeviceScanner.IsClassicConnectedAsync(device.Id, ct) == expectConnected)
+        var linkReady = await PairedDeviceScanner.IsClassicConnectedAsync(device.Id, ct) == expectConnected;
+        var audioReady = !expectConnected || (device.ContainerId is { } id && BluetoothAudioConnector.HasActiveOutput(id));
+        if (linkReady && audioReady)
         {
             Console.WriteLine($"\npronto: {device.Name} está {(expectConnected ? "conectado" : "desconectado (pareamento mantido)")}.");
             return 0;
@@ -144,7 +170,7 @@ static async Task<int> BluetoothAudioCommandAsync(string query, BluetoothAudioAc
         await Task.Delay(TimeSpan.FromMilliseconds(500), ct);
     }
 
-    Console.WriteLine($"\no driver aceitou o comando, mas o estado não mudou em {statusTimeout.TotalSeconds:0}s.");
+    Console.WriteLine($"\no comando foi aceito, mas o dispositivo não ficou pronto em {statusTimeout.TotalSeconds:0}s.");
     Console.WriteLine(expectConnected ? "o dispositivo está ligado e por perto?" : "algum app pode estar segurando a conexão.");
     return 1;
 }
