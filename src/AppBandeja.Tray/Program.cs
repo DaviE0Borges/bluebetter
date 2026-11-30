@@ -3,6 +3,7 @@ using AppBandeja.Core;
 using AppBandeja.Windows;
 using Microsoft.Win32;
 using Serilog;
+using Velopack;
 
 namespace AppBandeja.Tray;
 
@@ -13,6 +14,9 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
+        // Antes de tudo: instalar, atualizar e desinstalar executam este programa e saem daqui.
+        VelopackApp.Build().OnBeforeUninstallFastCallback(_ => ForgetStartup()).Run();
+
         using var onlyInstance = new Mutex(initiallyOwned: true, $@"Local\{AppName}", out var isFirst);
         if (!isFirst)
         {
@@ -54,7 +58,7 @@ internal static class Program
         var wireless = new WindowsWireless(settings, warn);
         using var pairing = new WindowsPairing(warn);
         var preferences = new PreferencesStore(
-            Path.Combine(folder, "preferences.json"), new WindowsStartup(AppName, Application.ExecutablePath), warn);
+            Path.Combine(folder, "preferences.json"), CreateStartup(), warn);
         using var control = new DeviceControl(audio, wireless, pairing, TimeProvider.System);
         var bridge = new Bridge(
             audio, wireless, pairing, control, preferences,
@@ -91,6 +95,18 @@ internal static class Program
         Application.Run();
         SystemEvents.UserPreferenceChanged -= onSystemTheme;
         Log.Information("Encerrado");
+    }
+
+    private static WindowsStartup CreateStartup() => new(AppName, Application.ExecutablePath);
+
+    /// <summary>Só apaga a entrada que aponta para esta instalação; outra cópia do programa fica como está.</summary>
+    private static void ForgetStartup()
+    {
+        var startup = CreateStartup();
+        if (startup.IsEnabled)
+        {
+            startup.IsEnabled = false;
+        }
     }
 
     private static void ReportFatal(Exception exception)

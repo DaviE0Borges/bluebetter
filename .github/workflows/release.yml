@@ -1,0 +1,53 @@
+name: release
+
+# Uma tag v1.2.3 gera o instalador e um rascunho de release; publicar é sempre manual.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ui/.node-version
+      - name: Pack
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: ./build/pack.ps1 -Version $env:TAG.Substring(1)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: artifacts/installer
+          if-no-files-found: error
+
+  # Separado para que só este passo, que não executa código do projeto, possa escrever no repositório.
+  draft:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          gh run download "$RUN_ID" --name installer --dir installer
+          gh release create "$TAG" installer/* --draft --verify-tag --title "$TAG" --generate-notes
