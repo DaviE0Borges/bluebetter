@@ -72,3 +72,7 @@ To work on the panel with demo data, run `npm run dev` in `ui`.
 - Gamepad battery is not supported yet.
 
 BlueBetter is not affiliated with or endorsed by the Bluetooth SIG.
+
+## License
+
+[MIT](LICENSE)
