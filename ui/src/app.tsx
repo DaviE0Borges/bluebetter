@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider, QueryErrorResetBoundary } from '@tanstack/react-query'
+import { type QueryClient, QueryClientProvider, QueryErrorResetBoundary } from '@tanstack/react-query'
 import { Suspense, useState } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import type { AudioFlow, Bridge } from './bridge'
@@ -42,31 +42,27 @@ const Panel = () => {
   )
 }
 
-export const App = ({ bridge }: { bridge: Bridge }) => {
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }))
-
-  return (
-    <BridgeContext value={bridge}>
-      <QueryClientProvider client={queryClient}>
-        <QueryErrorResetBoundary>
-          {({ reset }) => (
-            <ErrorBoundary
-              onReset={reset}
-              onError={(error) => console.error('painel', error)}
-              fallbackRender={({ resetErrorBoundary }) => (
-                <main className="panel">
-                  <p className="alert" role="alert">Não foi possível ler os dispositivos.</p>
-                  <button type="button" className="action" onClick={resetErrorBoundary}>Ler de novo</button>
-                </main>
-              )}
-            >
-              <Suspense fallback={<main className="panel"><p className="empty">Lendo dispositivos…</p></main>}>
-                <Panel />
-              </Suspense>
-            </ErrorBoundary>
-          )}
-        </QueryErrorResetBoundary>
-      </QueryClientProvider>
-    </BridgeContext>
-  )
-}
+export const App = ({ bridge, queryClient }: { bridge: Bridge; queryClient: QueryClient }) => (
+  <BridgeContext value={bridge}>
+    <QueryClientProvider client={queryClient}>
+      <QueryErrorResetBoundary>
+        {({ reset }) => (
+          <ErrorBoundary
+            onReset={reset}
+            onError={(error) => console.error('painel', error)}
+            fallbackRender={({ resetErrorBoundary }) => (
+              <main className="panel">
+                <p className="alert" role="alert">Não foi possível ler os dispositivos.</p>
+                <button type="button" className="action" onClick={resetErrorBoundary}>Ler de novo</button>
+              </main>
+            )}
+          >
+            <Suspense fallback={<main className="panel"><p className="empty">Lendo dispositivos…</p></main>}>
+              <Panel />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+      </QueryErrorResetBoundary>
+    </QueryClientProvider>
+  </BridgeContext>
+)

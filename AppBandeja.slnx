@@ -2,4 +2,12 @@
   <Folder Name="/spike/">
     <Project Path="spike/Spike.Cli/Spike.Cli.csproj" />
   </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/AppBandeja.Core/AppBandeja.Core.csproj" />
+    <Project Path="src/AppBandeja.Tray/AppBandeja.Tray.csproj" />
+    <Project Path="src/AppBandeja.Windows/AppBandeja.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AppBandeja.Core.Tests/AppBandeja.Core.Tests.csproj" />
+  </Folder>
 </Solution>

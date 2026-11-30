@@ -1,0 +1,29 @@
+// Áudio: dispositivos, padrões e avisos de mudança
+MMDeviceEnumerator
+IMMDeviceEnumerator
+IMMNotificationClient
+IDeviceTopology
+IConnector
+DEVICE_STATE
+ERole
+EDataFlow
+STGM
+WIN32_ERROR
+HRESULT_FROM_WIN32
+PKEY_Device_FriendlyName
+DEVPKEY_Device_ContainerId
+PropVariantToStringAlloc
+PropVariantClear
+CoTaskMemFree
+
+// Conexão de áudio Bluetooth
+IKsControl
+KSPROPSETID_BtAudio
+KSPROPERTY_BTAUDIO
+KSPROPERTY_TYPE_GET
+
+// Rádio Bluetooth
+BluetoothFindFirstRadio
+BluetoothFindNextRadio
+BluetoothFindRadioClose
+DeviceIoControl

@@ -26,6 +26,7 @@ export const createDemoBridge = (delayMs = 350): Bridge => {
 
   return {
     isDemo: true,
+    subscribe: () => {},
     readPanel: async () => panel,
     switchDefault: async (deviceId, usage) => {
       await wait(delayMs)

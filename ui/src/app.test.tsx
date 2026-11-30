@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { App } from './app'
 import type { Bridge } from './bridge'
 import { createDemoBridge } from './demo-bridge'
+import { createQueryClient } from './use-panel'
 
 const renderWith = async (overrides: Partial<Bridge> = {}) => {
-  render(<App bridge={{ ...createDemoBridge(0), ...overrides }} />)
+  const bridge = { ...createDemoBridge(0), ...overrides }
+  render(<App bridge={bridge} queryClient={createQueryClient(bridge)} />)
   await waitFor(() => expect(screen.queryByText('Lendo dispositivos…')).toBeNull())
   return userEvent.setup()
 }

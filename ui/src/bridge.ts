@@ -30,6 +30,8 @@ export type DeviceKind = z.infer<typeof deviceKind>
 /** Tudo que o painel pede ao sistema operacional. Cada plataforma fornece a sua. */
 export type Bridge = {
   isDemo: boolean
+  /** Avisa quando algo mudou fora do painel. */
+  subscribe: (listener: () => void) => void
   /** Dados vindos de fora do TypeScript: validados por panelSchema antes do uso. */
   readPanel: () => Promise<unknown>
   /** Resolve só depois de o sistema confirmar a mudança. */

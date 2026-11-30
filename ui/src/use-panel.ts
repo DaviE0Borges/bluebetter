@@ -1,8 +1,15 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { QueryClient, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { createContext, use } from 'react'
 import { panelSchema, type AudioUsage, type Bridge } from './bridge'
 
 const QUERY_KEYS = { panel: ['panel'] } as const
+
+export const createQueryClient = (bridge: Bridge) => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { networkMode: 'always' } } })
+  queryClient.setQueryDefaults(QUERY_KEYS.panel, { networkMode: 'always' })
+  bridge.subscribe(() => void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.panel }))
+  return queryClient
+}
 
 export const BridgeContext = createContext<Bridge | null>(null)
 

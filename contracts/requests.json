@@ -1,0 +1,5 @@
+[
+  {"type":"readPanel","requestId":"1"},
+  {"type":"switchDefault","requestId":"2","deviceId":"a","usage":"communications"},
+  {"type":"setConnected","requestId":"3","deviceId":"w","isConnected":false}
+]

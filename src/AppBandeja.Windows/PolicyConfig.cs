@@ -1,0 +1,51 @@
+using System.Runtime.InteropServices;
+using Windows.Win32.Media.Audio;
+
+namespace AppBandeja.Windows;
+
+/// <summary>
+/// Define o dispositivo padrão pela IPolicyConfig, interface COM não documentada do Windows.
+/// Como ela não está no CsWin32, a identidade e a posição do método na vtable vêm da configuração.
+/// </summary>
+internal static class PolicyConfig
+{
+    // Posições 0 a 2 são de IUnknown em qualquer interface COM.
+    private const int FirstOwnVtableSlot = 3;
+
+    /// <summary>Sucesso não garante a troca: releia o padrão.</summary>
+    public static unsafe void SetDefault(string deviceId, ERole role, PolicyConfigSettings settings)
+    {
+        if (settings.SetDefaultEndpointSlot < FirstOwnVtableSlot)
+        {
+            throw new InvalidDataException("setDefaultEndpointSlot aponta para um método de IUnknown.");
+        }
+
+        var type = Type.GetTypeFromCLSID(settings.ClassId, throwOnError: true)!;
+        var instance = Activator.CreateInstance(type)
+            ?? throw new InvalidOperationException("O Windows não criou o PolicyConfig.");
+        var unknown = Marshal.GetIUnknownForObject(instance);
+        try
+        {
+            var interfaceId = settings.InterfaceId;
+            Marshal.ThrowExceptionForHR(Marshal.QueryInterface(unknown, in interfaceId, out var policy));
+            try
+            {
+                var vtable = *(nint**)policy;
+                var setDefault = (delegate* unmanaged[Stdcall]<nint, char*, ERole, int>)vtable[settings.SetDefaultEndpointSlot];
+                fixed (char* id = deviceId)
+                {
+                    Marshal.ThrowExceptionForHR(setDefault(policy, id, role));
+                }
+            }
+            finally
+            {
+                Marshal.Release(policy);
+            }
+        }
+        finally
+        {
+            Marshal.Release(unknown);
+            Marshal.FinalReleaseComObject(instance);
+        }
+    }
+}

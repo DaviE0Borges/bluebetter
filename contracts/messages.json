@@ -1,0 +1,6 @@
+[
+  {"type":"panel","requestId":"1","panel":{"audio":[{"id":"a","name":"Fones (X)","flow":"output","defaultFor":["general","communications"]},{"id":"b","name":"Mic","flow":"input","defaultFor":[]}],"wireless":[{"id":"w","name":"X","kind":"headphones","isConnected":true,"canToggle":true,"batteryPercent":60},{"id":"o","name":"Y","kind":"other","isConnected":false,"canToggle":false,"batteryPercent":null}]}},
+  {"type":"done","requestId":"2"},
+  {"type":"failed","requestId":"3","reason":"notConfirmed"},
+  {"type":"changed"}
+]
