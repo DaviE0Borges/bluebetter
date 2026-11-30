@@ -19,3 +19,4 @@ DeleteDC
 DwmSetWindowAttribute
 DWM_WINDOW_CORNER_PREFERENCE
 CreateRoundRectRgn
+SHQueryUserNotificationState

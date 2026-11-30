@@ -1,13 +1,32 @@
-import { QueryClient, useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { QueryClient, useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { createContext, use } from 'react'
-import { panelSchema, type AudioUsage, type Bridge } from './bridge'
+import {
+  failureReasonSchema,
+  panelSchema,
+  type AudioUsage,
+  type Bridge,
+  type Discovery,
+  type PairingPrompt,
+  type Panel,
+  type Preferences,
+} from './bridge'
 
-const QUERY_KEYS = { panel: ['panel'] } as const
+const QUERY_KEYS = { panel: ['panel'], discovery: ['discovery'], prompt: ['prompt'] } as const
+const PREFERENCES_SCOPE = { id: 'preferences' }
+const NO_DISCOVERY: Discovery = { isSearching: false, devices: [] }
 
 export const createQueryClient = (bridge: Bridge) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { networkMode: 'always' } } })
   queryClient.setQueryDefaults(QUERY_KEYS.panel, { networkMode: 'always' })
-  bridge.subscribe(() => void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.panel }))
+  bridge.subscribe({
+    // Um aviso no meio de um salvamento traria as preferências antigas de volta à tela.
+    changed: () => {
+      if (queryClient.isMutating({ mutationKey: [PREFERENCES_SCOPE.id] }) > 0) return
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.panel })
+    },
+    discovery: (discovery) => queryClient.setQueryData<Discovery>(QUERY_KEYS.discovery, discovery),
+    pairingPrompt: (prompt) => queryClient.setQueryData<PairingPrompt>(QUERY_KEYS.prompt, prompt),
+  })
   return queryClient
 }
 
@@ -27,27 +46,74 @@ export const usePanel = () => {
   }).data
 }
 
-const useRefresh = () => {
-  const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.panel })
-}
+// Estes dois só recebem avisos do aplicativo; nunca são buscados.
+export const useDiscovery = () =>
+  useQuery<Discovery>({
+    queryKey: QUERY_KEYS.discovery, queryFn: () => NO_DISCOVERY, initialData: NO_DISCOVERY, enabled: false,
+  }).data
 
-export const useSwitchDefault = () => {
+export const usePairingPrompt = () =>
+  useQuery<PairingPrompt>({ queryKey: QUERY_KEYS.prompt, queryFn: () => null, initialData: null, enabled: false }).data
+
+export const failureReason = (error: Error) => failureReasonSchema.safeParse(error.message).data ?? null
+
+const useChange = <Variables,>(name: string, change: (bridge: Bridge, variables: Variables) => Promise<void>) => {
   const bridge = useBridge()
+  const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (change: { deviceId: string; usage: AudioUsage }) =>
-      bridge.switchDefault(change.deviceId, change.usage),
-    onError: (error) => console.error('switchDefault', error),
-    onSettled: useRefresh(),
+    mutationFn: (variables: Variables) => change(bridge, variables),
+    onError: (error) => console.error(name, error),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.panel }),
   })
 }
 
-export const useSetConnected = () => {
+export const useSwitchDefault = () =>
+  useChange('switchDefault', (bridge, change: { deviceId: string; usage: AudioUsage }) =>
+    bridge.switchDefault(change.deviceId, change.usage))
+
+export const useSetConnected = () =>
+  useChange('setConnected', (bridge, change: { deviceId: string; isConnected: boolean }) =>
+    bridge.setConnected(change.deviceId, change.isConnected))
+
+export const useUnpair = () => useChange('unpair', (bridge, deviceId: string) => bridge.unpair(deviceId))
+
+export const useSetDiscovery = () =>
+  useChange('setDiscovery', (bridge, isSearching: boolean) => bridge.setDiscovery(isSearching))
+
+const useClosePrompt = () => {
+  const queryClient = useQueryClient()
+  return () => queryClient.setQueryData<PairingPrompt>(QUERY_KEYS.prompt, null)
+}
+
+export const usePair = () => {
+  const closePrompt = useClosePrompt()
+  return useChange('pair', (bridge, deviceId: string) => bridge.pair(deviceId).finally(closePrompt))
+}
+
+export const usePairingAnswer = () => {
+  const closePrompt = useClosePrompt()
+  return useChange('answerPairing', (bridge, isAccepted: boolean) =>
+    bridge.answerPairing(isAccepted).finally(closePrompt))
+}
+
+export const useSavePreferences = () => {
   const bridge = useBridge()
+  const queryClient = useQueryClient()
+  const mutationKey = [PREFERENCES_SCOPE.id]
+
   return useMutation({
-    mutationFn: (change: { deviceId: string; isConnected: boolean }) =>
-      bridge.setConnected(change.deviceId, change.isConnected),
-    onError: (error) => console.error('setConnected', error),
-    onSettled: useRefresh(),
+    mutationKey,
+    // Um por vez e em ordem: arrastar um controle gera vários salvamentos seguidos.
+    scope: PREFERENCES_SCOPE,
+    mutationFn: (preferences: Preferences) => bridge.savePreferences(preferences),
+    onMutate: (preferences) => {
+      void queryClient.cancelQueries({ queryKey: QUERY_KEYS.panel })
+      queryClient.setQueryData<Panel>(QUERY_KEYS.panel, (panel) => panel && { ...panel, preferences })
+    },
+    onError: (error) => console.error('savePreferences', error),
+    onSettled: () => {
+      const isLast = queryClient.isMutating({ mutationKey }) === 1
+      return isLast ? queryClient.invalidateQueries({ queryKey: QUERY_KEYS.panel }) : undefined
+    },
   })
 }

@@ -1,5 +1,6 @@
 using Windows.Win32;
 using Windows.Win32.Foundation;
+using Windows.Win32.UI.Shell;
 
 namespace AppBandeja.Tray;
 
@@ -24,4 +25,10 @@ internal sealed record Taskbar(Rectangle Bounds, int TrayLeft)
         bounds.Y = Math.Clamp(bounds.Y, screen.Top, Math.Max(screen.Top, screen.Bottom - bounds.Height));
         return new Taskbar(bounds, trayRect.left);
     }
+
+    public static bool IsCoveredByFullScreen() =>
+        PInvoke.SHQueryUserNotificationState(out var state).Succeeded
+        && state is QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY
+            or QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN
+            or QUERY_USER_NOTIFICATION_STATE.QUNS_PRESENTATION_MODE;
 }

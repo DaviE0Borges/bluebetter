@@ -92,7 +92,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
 
             var containerId = ReadContainer(info);
             pairings.Add(new Pairing(
-                containerId?.ToString() ?? info.Id, containerId, device.Name, ToKind(device.ClassOfDevice),
+                ReadKey(info), containerId, device.Name, ToKind(device.ClassOfDevice),
                 device.ConnectionStatus == BluetoothConnectionStatus.Connected, device.BluetoothAddress, null));
         }
 
@@ -113,15 +113,18 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
 
             var containerId = ReadContainer(info);
             pairings.Add(new Pairing(
-                containerId?.ToString() ?? info.Id, containerId, device.Name, ToKind(device.Appearance),
+                ReadKey(info), containerId, device.Name, ToKind(device.Appearance),
                 device.ConnectionStatus == BluetoothConnectionStatus.Connected, null, await ReadGattBatteryAsync(device, ct)));
         }
 
         return pairings;
     }
 
-    private static async Task<DeviceInformationCollection> FindPairedAsync(string selector, CancellationToken ct) =>
+    internal static async Task<DeviceInformationCollection> FindPairedAsync(string selector, CancellationToken ct) =>
         await DeviceInformation.FindAllAsync(selector, [AepContainerId], DeviceInformationKind.AssociationEndpoint).AsTask(ct);
+
+    /// <summary>Clássico e BLE do mesmo aparelho têm a mesma chave.</summary>
+    internal static string ReadKey(DeviceInformation info) => ReadContainer(info)?.ToString() ?? info.Id;
 
     private static Guid? ReadContainer(DeviceInformation info) =>
         info.Properties.TryGetValue(AepContainerId, out var value) && value is Guid id ? id : null;

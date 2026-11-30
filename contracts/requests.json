@@ -1,5 +1,10 @@
 [
   {"type":"readPanel","requestId":"1"},
   {"type":"switchDefault","requestId":"2","deviceId":"a","usage":"communications"},
-  {"type":"setConnected","requestId":"3","deviceId":"w","isConnected":false}
+  {"type":"setConnected","requestId":"3","deviceId":"w","isConnected":false},
+  {"type":"savePreferences","requestId":"4","preferences":{"theme":"light","accentColor":"#ff7a1a","callsColor":"#6cb6ff","cornerRadius":22,"showPercent":true,"lowBatteryPercent":20,"hideInFullScreen":false,"startWithSystem":true}},
+  {"type":"setDiscovery","requestId":"5","isSearching":true},
+  {"type":"pair","requestId":"6","deviceId":"n"},
+  {"type":"answerPairing","requestId":"7","isAccepted":true},
+  {"type":"unpair","requestId":"8","deviceId":"w"}
 ]

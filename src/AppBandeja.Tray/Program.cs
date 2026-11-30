@@ -1,6 +1,7 @@
 using System.Globalization;
 using AppBandeja.Core;
 using AppBandeja.Windows;
+using Microsoft.Win32;
 using Serilog;
 
 namespace AppBandeja.Tray;
@@ -49,16 +50,33 @@ internal static class Program
     {
         var settings = WindowsSettings.Load();
         using var audio = new WindowsAudio(settings);
-        var wireless = new WindowsWireless(
-            settings, (exception, problem) => Log.Warning(exception, "{Problem}", problem));
-        using var control = new DeviceControl(audio, wireless, TimeProvider.System);
+        Action<Exception?, string> warn = (exception, problem) => Log.Warning(exception, "{Problem}", problem);
+        var wireless = new WindowsWireless(settings, warn);
+        using var pairing = new WindowsPairing(warn);
+        var preferences = new PreferencesStore(
+            Path.Combine(folder, "preferences.json"), new WindowsStartup(AppName, Application.ExecutablePath), warn);
+        using var control = new DeviceControl(audio, wireless, pairing, TimeProvider.System);
         var bridge = new Bridge(
-            audio, wireless, control,
+            audio, wireless, pairing, control, preferences,
             (exception, request) => Log.Error(exception, "Falha em {Request}", request.GetType().Name));
 
-        using var panel = new PanelWindow(bridge, Path.Combine(folder, "webview"));
+        using var panel = new PanelWindow(bridge, Path.Combine(folder, "webview"), preferences.Current);
         using var monitor = new DeviceMonitor(wireless);
-        using var strip = new TaskbarStrip(monitor, panel);
+        using var strip = new TaskbarStrip(monitor, panel, preferences.Current);
+
+        void ApplyPreferences() => strip.BeginInvoke(() =>
+        {
+            strip.Apply(preferences.Current);
+            panel.Apply(preferences.Current);
+        });
+
+        // Um aparelho pode ser anunciado várias vezes por segundo; a lista é sempre a mais recente ao enviar.
+        pairing.DiscoveryChanged += (_, _) => panel.Send(new DiscoveryChanged(pairing.Discovery));
+        pairing.Prompted += (_, prompt) => panel.Send(new PairingPrompted(prompt));
+        panel.Hidden += (_, _) => pairing.StopDiscovery();
+        preferences.Changed += (_, _) => ApplyPreferences();
+        UserPreferenceChangedEventHandler onSystemTheme = (_, _) => ApplyPreferences();
+        SystemEvents.UserPreferenceChanged += onSystemTheme;
 
         monitor.Changed += (_, _) => panel.NotifyChanged();
         panel.ConnectionChanged += async (_, _) => await monitor.RefreshAsync();
@@ -71,6 +89,7 @@ internal static class Program
 
         Log.Information("Iniciado");
         Application.Run();
+        SystemEvents.UserPreferenceChanged -= onSystemTheme;
         Log.Information("Encerrado");
     }
 

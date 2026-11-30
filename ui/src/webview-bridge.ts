@@ -1,24 +1,36 @@
 import { z } from 'zod'
-import { panelSchema, type AudioUsage, type Bridge } from './bridge'
+import {
+  discoverySchema,
+  failureReasonSchema,
+  pairingPromptSchema,
+  panelSchema,
+  type AudioUsage,
+  type Bridge,
+  type BridgeEvents,
+  type Preferences,
+} from './bridge'
 
 export const messageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('panel'), requestId: z.string(), panel: panelSchema }),
   z.object({ type: z.literal('done'), requestId: z.string() }),
-  z.object({
-    type: z.literal('failed'),
-    requestId: z.string(),
-    reason: z.enum(['deviceUnavailable', 'notSupported', 'notConfirmed', 'unexpected']),
-  }),
+  z.object({ type: z.literal('failed'), requestId: z.string(), reason: failureReasonSchema }),
   z.object({ type: z.literal('changed') }),
+  z.object({ type: z.literal('discovery'), discovery: discoverySchema }),
+  z.object({ type: z.literal('pairingPrompt'), prompt: pairingPromptSchema }),
 ])
 
 type Message = z.infer<typeof messageSchema>
-type Reply = Exclude<Message, { type: 'changed' }>
+type Reply = Extract<Message, { requestId: string }>
 
 export type BridgeRequest =
   | { type: 'readPanel'; requestId: string }
   | { type: 'switchDefault'; requestId: string; deviceId: string; usage: AudioUsage }
   | { type: 'setConnected'; requestId: string; deviceId: string; isConnected: boolean }
+  | { type: 'savePreferences'; requestId: string; preferences: Preferences }
+  | { type: 'setDiscovery'; requestId: string; isSearching: boolean }
+  | { type: 'pair'; requestId: string; deviceId: string }
+  | { type: 'answerPairing'; requestId: string; isAccepted: boolean }
+  | { type: 'unpair'; requestId: string; deviceId: string }
 
 export type WebViewHost = {
   postMessage: (message: string) => void
@@ -31,12 +43,12 @@ declare global {
   }
 }
 
-// Maior que o prazo de conexão do aplicativo (45 s), que responde antes com o motivo.
-const REPLY_TIMEOUT_MS = 60_000
+// Maior que os prazos do aplicativo (conectar 45 s, conferir código 40 s), que respondem antes com o motivo.
+const REPLY_TIMEOUT_MS = 90_000
 
 export const createWebViewBridge = (host: WebViewHost): Bridge => {
   const waiting = new Map<string, (reply: Reply) => void>()
-  const listeners = new Set<() => void>()
+  const listeners = new Set<BridgeEvents>()
   let lastRequest = 0
 
   host.addEventListener('message', ({ data }) => {
@@ -47,7 +59,15 @@ export const createWebViewBridge = (host: WebViewHost): Bridge => {
     }
     const message = parsed.data
     if (message.type === 'changed') {
-      listeners.forEach((listener) => listener())
+      listeners.forEach((events) => events.changed())
+      return
+    }
+    if (message.type === 'discovery') {
+      listeners.forEach((events) => events.discovery(message.discovery))
+      return
+    }
+    if (message.type === 'pairingPrompt') {
+      listeners.forEach((events) => events.pairingPrompt(message.prompt))
       return
     }
     waiting.get(message.requestId)?.(message)
@@ -71,7 +91,7 @@ export const createWebViewBridge = (host: WebViewHost): Bridge => {
 
   return {
     isDemo: false,
-    subscribe: (listener) => listeners.add(listener),
+    subscribe: (events) => listeners.add(events),
     readPanel: async () => {
       const reply = await ask((requestId) => ({ type: 'readPanel', requestId }))
       if (reply.type !== 'panel') throw new Error(`resposta inesperada: ${reply.type}`)
@@ -82,6 +102,21 @@ export const createWebViewBridge = (host: WebViewHost): Bridge => {
     },
     setConnected: async (deviceId, isConnected) => {
       await ask((requestId) => ({ type: 'setConnected', requestId, deviceId, isConnected }))
+    },
+    savePreferences: async (preferences) => {
+      await ask((requestId) => ({ type: 'savePreferences', requestId, preferences }))
+    },
+    setDiscovery: async (isSearching) => {
+      await ask((requestId) => ({ type: 'setDiscovery', requestId, isSearching }))
+    },
+    pair: async (deviceId) => {
+      await ask((requestId) => ({ type: 'pair', requestId, deviceId }))
+    },
+    answerPairing: async (isAccepted) => {
+      await ask((requestId) => ({ type: 'answerPairing', requestId, isAccepted }))
+    },
+    unpair: async (deviceId) => {
+      await ask((requestId) => ({ type: 'unpair', requestId, deviceId }))
     },
   }
 }

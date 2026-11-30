@@ -1,8 +1,7 @@
+import { Battery } from './battery'
 import type { WirelessDevice } from './bridge'
 import { KindIcon } from './icons'
-import { useSetConnected } from './use-panel'
-
-const LOW_BATTERY_PERCENT = 20
+import { usePanel, useSetConnected } from './use-panel'
 
 const describeBattery = ({ batteryPercent, isConnected }: WirelessDevice) => {
   if (batteryPercent === null) return 'Bateria não informada'
@@ -11,25 +10,18 @@ const describeBattery = ({ batteryPercent, isConnected }: WirelessDevice) => {
 
 const DeviceRow = ({ device }: { device: WirelessDevice }) => {
   const setConnected = useSetConnected()
+  const { lowBatteryPercent } = usePanel().preferences
   const { isConnected, batteryPercent } = device
   const action = isConnected ? 'Desconectar' : 'Conectar'
   const busyAction = isConnected ? 'Desconectando…' : 'Conectando…'
 
   return (
-    <li
-      className="device"
-      data-connected={isConnected}
-      data-low={batteryPercent !== null && batteryPercent <= LOW_BATTERY_PERCENT}
-    >
+    <li className="device" data-connected={isConnected}>
       <KindIcon kind={device.kind} />
       <div className="device-text">
         <strong title={device.name}>{device.name}</strong>
         <span className="battery">
-          {batteryPercent !== null && (
-            <span className="level" aria-hidden="true">
-              <span style={{ width: `${batteryPercent}%` }} />
-            </span>
-          )}
+          {batteryPercent !== null && <Battery percent={batteryPercent} lowPercent={lowBatteryPercent} />}
           {describeBattery(device)}
         </span>
       </div>

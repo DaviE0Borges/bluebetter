@@ -8,7 +8,7 @@ namespace AppBandeja.Core.Tests;
 public sealed class SwitchesDefault
 {
     private static Task<ChangeResult> Switch(FakeAudio audio, string id, AudioUsage usage) =>
-        new DeviceControl(audio, new FakeWireless(), new SkippingClock()).SwitchDefaultAsync(id, usage, default);
+        new DeviceControl(audio, new FakeWireless(), new FakePairing(new FakeWireless()), new SkippingClock()).SwitchDefaultAsync(id, usage, default);
 
     [Fact]
     public async Task ConfirmsWhenTheSystemChanges() =>
@@ -38,7 +38,7 @@ public sealed class SwitchesDefault
 public sealed class TogglesConnection
 {
     private static Task<ChangeResult> Set(FakeWireless wireless, string id, bool isConnected) =>
-        new DeviceControl(new FakeAudio(), wireless, new SkippingClock()).SetConnectedAsync(id, isConnected, default);
+        new DeviceControl(new FakeAudio(), wireless, new FakePairing(wireless), new SkippingClock()).SetConnectedAsync(id, isConnected, default);
 
     [Fact]
     public async Task WaitsUntilTheDeviceIsReady() =>
@@ -63,7 +63,7 @@ public sealed class TogglesConnection
     public async Task RunsOneChangeAtATime()
     {
         var wireless = new FakeWireless();
-        var control = new DeviceControl(new FakeAudio(), wireless, new SkippingClock());
+        var control = new DeviceControl(new FakeAudio(), wireless, new FakePairing(wireless), new SkippingClock());
         await Task.WhenAll(
             control.SetConnectedAsync("fone", false, default), control.SetConnectedAsync("caixa", true, default));
 
@@ -72,8 +72,123 @@ public sealed class TogglesConnection
     }
 }
 
+public sealed class PairsAndUnpairs
+{
+    private readonly FakeWireless _wireless = new();
+
+    private DeviceControl Control(FakePairing pairing) => new(new FakeAudio(), _wireless, pairing, new SkippingClock());
+
+    [Theory]
+    [InlineData(PairingOutcome.Paired, ChangeResult.Done)]
+    [InlineData(PairingOutcome.Refused, ChangeResult.Refused)]
+    [InlineData(PairingOutcome.NotSupported, ChangeResult.NotSupported)]
+    [InlineData(PairingOutcome.Unreachable, ChangeResult.Unreachable)]
+    public async Task ReportsHowPairingEnded(PairingOutcome outcome, ChangeResult expected) =>
+        Assert.Equal(expected, await Control(new FakePairing(_wireless) { Outcome = outcome }).PairAsync("novo", default));
+
+    [Fact]
+    public async Task OnlyPairsWhatWasFoundNearby()
+    {
+        var pairing = new FakePairing(_wireless);
+        Assert.Equal(ChangeResult.DeviceUnavailable, await Control(pairing).PairAsync("x", default));
+        Assert.Empty(pairing.Requests);
+    }
+
+    [Fact]
+    public async Task RemovesOnlyTheChosenDevice()
+    {
+        Assert.Equal(ChangeResult.Done, await Control(new FakePairing(_wireless)).UnpairAsync("mouse", default));
+        Assert.Equal(["fone", "caixa"], _wireless.Devices.Select(d => d.Id));
+    }
+
+    [Fact]
+    public async Task DoesNotClaimRemovalTheSystemDidNotDo() =>
+        Assert.Equal(
+            ChangeResult.NotConfirmed,
+            await Control(new FakePairing(_wireless) { Obeys = false }).UnpairAsync("mouse", default));
+
+    [Fact]
+    public async Task RemovesNothingForAnUnknownDevice()
+    {
+        var pairing = new FakePairing(_wireless);
+        Assert.Equal(ChangeResult.DeviceUnavailable, await Control(pairing).UnpairAsync("x", default));
+        Assert.Empty(pairing.Requests);
+    }
+}
+
+public sealed class KeepsPreferences : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+    private readonly FakeStartup _startup = new();
+    private readonly List<string> _problems = [];
+
+    private string PreferencesFile => Path.Combine(_folder, "preferences.json");
+
+    private PreferencesStore Open() => new(PreferencesFile, _startup, (_, problem) => _problems.Add(problem));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder))
+        {
+            Directory.Delete(_folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SurvivesReopening()
+    {
+        var wanted = Preferences.Default with { Theme = ThemeMode.Light, AccentColor = "#00aa88", StartWithSystem = true };
+        Open().Save(wanted);
+        Assert.Equal(wanted, Open().Current);
+        Assert.True(_startup.IsEnabled);
+    }
+
+    [Theory]
+    [InlineData("lixo")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    public void FallsBackToDefaultAndReportsABrokenFile(string content)
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(PreferencesFile, content);
+        Assert.Equal(Preferences.Default, Open().Current);
+        Assert.Single(_problems);
+    }
+
+    public static TheoryData<Preferences> Invalid =>
+    [
+        Preferences.Default with { AccentColor = "red" },
+        Preferences.Default with { AccentColor = "#ff7a1a;}" },
+        Preferences.Default with { CallsColor = "#FFF" },
+        Preferences.Default with { AccentColor = "#ff7a1a\n" },
+        Preferences.Default with { CornerRadius = 29 },
+        Preferences.Default with { LowBatteryPercent = 0 },
+        Preferences.Default with { Theme = (ThemeMode)9 },
+    ];
+
+    [Theory]
+    [MemberData(nameof(Invalid))]
+    public void RefusesInvalidValuesWithoutWriting(Preferences preferences)
+    {
+        var store = Open();
+        Assert.Throws<ArgumentException>(() => store.Save(preferences));
+        Assert.False(File.Exists(PreferencesFile));
+        Assert.Equal(Preferences.Default, store.Current);
+    }
+
+    [Fact]
+    public void FollowsStartupChangedOutsideTheApp()
+    {
+        var store = Open();
+        _startup.IsEnabled = true;
+        Assert.True(store.Current.StartWithSystem);
+    }
+}
+
 public sealed class SpeaksTheContract
 {
+    private static readonly Preferences Sample = Preferences.Default with { Theme = ThemeMode.Light, StartWithSystem = true };
+
     private static JsonArray Load(string file) =>
         JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "contracts", file)))!.AsArray();
 
@@ -90,10 +205,14 @@ public sealed class SpeaksTheContract
                 [
                     new("w", "X", DeviceKind.Headphones, true, true, 60),
                     new("o", "Y", DeviceKind.Other, false, false, null),
-                ])),
+                ],
+                Sample)),
             new ChangeDone("2"),
             new RequestFailed("3", BridgeFailure.NotConfirmed),
             new DevicesChanged(),
+            new DiscoveryChanged(new Discovery(true, [new("n", "Novo", DeviceKind.Headphones)])),
+            new PairingPrompted(new PairingPrompt("Novo", "012345", true)),
+            new PairingPrompted(null),
         ];
 
         var expected = Load("messages.json");
@@ -109,6 +228,11 @@ public sealed class SpeaksTheContract
                 new ReadPanel("1"),
                 new SwitchDefault("2", "a", AudioUsage.Communications),
                 new SetConnected("3", "w", false),
+                new SavePreferences("4", Sample),
+                new SetDiscovery("5", true),
+                new Pair("6", "n"),
+                new AnswerPairing("7", true),
+                new Unpair("8", "w"),
             ],
             Load("requests.json").Select(r => BridgeJson.ReadRequest(r!.ToJsonString())));
 
@@ -127,8 +251,12 @@ public sealed class SpeaksTheContract
     {
         var reported = new List<Exception>();
         var wireless = new FakeWireless();
+        var pairing = new FakePairing(wireless);
+        var preferences = new PreferencesStore(
+            Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), new FakeStartup(), (_, _) => { });
         var bridge = new Bridge(
-            new BrokenAudio(), wireless, new DeviceControl(new BrokenAudio(), wireless, TimeProvider.System),
+            new BrokenAudio(), wireless, pairing,
+            new DeviceControl(new BrokenAudio(), wireless, pairing, TimeProvider.System), preferences,
             (exception, _) => reported.Add(exception));
 
         Assert.Equal(new RequestFailed("1", BridgeFailure.Unexpected), await bridge.HandleAsync(new ReadPanel("1"), default));

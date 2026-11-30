@@ -1,5 +1,6 @@
 import messages from '../../contracts/messages.json'
 import requests from '../../contracts/requests.json'
+import { DEFAULT_PREFERENCES } from './bridge'
 import { createWebViewBridge, messageSchema, type WebViewHost } from './webview-bridge'
 
 const createHost = () => {
@@ -28,6 +29,11 @@ describe('contrato com o aplicativo', () => {
     void bridge.readPanel()
     void bridge.switchDefault('a', 'communications')
     void bridge.setConnected('w', false)
+    void bridge.savePreferences({ ...DEFAULT_PREFERENCES, theme: 'light', startWithSystem: true })
+    void bridge.setDiscovery(true)
+    void bridge.pair('n')
+    void bridge.answerPairing(true)
+    void bridge.unpair('w')
     expect(sent).toEqual(requests)
   })
 })
@@ -48,7 +54,7 @@ describe('respostas', () => {
     vi.useFakeTimers()
     const { host } = createHost()
     const reading = expect(createWebViewBridge(host).readPanel()).rejects.toThrow('não respondeu')
-    await vi.advanceTimersByTimeAsync(60_000)
+    await vi.advanceTimersByTimeAsync(90_000)
     await reading
   })
 
@@ -62,9 +68,13 @@ describe('respostas', () => {
 
   it('avisa quando os dispositivos mudam', () => {
     const { host, receive } = createHost()
-    const listener = vi.fn()
-    createWebViewBridge(host).subscribe(listener)
+    const events = { changed: vi.fn(), discovery: vi.fn(), pairingPrompt: vi.fn() }
+    createWebViewBridge(host).subscribe(events)
     receive({ type: 'changed' })
-    expect(listener).toHaveBeenCalledOnce()
+    receive({ type: 'discovery', discovery: { isSearching: false, devices: [] } })
+    receive({ type: 'pairingPrompt', prompt: null })
+    expect(events.changed).toHaveBeenCalledOnce()
+    expect(events.discovery).toHaveBeenCalledExactlyOnceWith({ isSearching: false, devices: [] })
+    expect(events.pairingPrompt).toHaveBeenCalledExactlyOnceWith(null)
   })
 })

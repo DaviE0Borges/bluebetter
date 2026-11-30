@@ -20,6 +20,10 @@ const contentSecurityPolicy: Plugin = {
 
 export default defineConfig({
   base: './',
+  build: {
+    // Navegadores com light-dark() nativo: a versão convertida fica presa ao tema do momento do build.
+    cssTarget: ['chrome123', 'safari17.5'],
+  },
   plugins: [react(), contentSecurityPolicy],
   test: { environment: 'jsdom', globals: true },
 })

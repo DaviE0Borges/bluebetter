@@ -6,13 +6,17 @@ public enum ChangeResult
     DeviceUnavailable,
     NotSupported,
     NotConfirmed,
+    Refused,
+    Unreachable,
 }
 
 /// <summary>Valida, pede a mudança e só dá por feita depois de o sistema confirmar.</summary>
-public sealed class DeviceControl(IAudioSystem audio, IWirelessSystem wireless, TimeProvider clock) : IDisposable
+public sealed class DeviceControl(
+    IAudioSystem audio, IWirelessSystem wireless, IPairingSystem pairing, TimeProvider clock) : IDisposable
 {
     private static readonly TimeSpan SwitchTimeout = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan SwitchInterval = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan UnpairTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(45);
     private static readonly TimeSpan ConnectionInterval = TimeSpan.FromMilliseconds(500);
 
@@ -59,6 +63,38 @@ public sealed class DeviceControl(IAudioSystem audio, IWirelessSystem wireless, 
             await wireless.RequestConnectionAsync(device, isConnected, ct);
             return await ConfirmAsync(
                 () => wireless.IsSettledAsync(device, isConnected, ct), ConnectionTimeout, ConnectionInterval, ct);
+        }, ct);
+
+    public Task<ChangeResult> PairAsync(string deviceId, CancellationToken ct) =>
+        ExclusivelyAsync(async () =>
+        {
+            if (pairing.Discovery.Devices.FirstOrDefault(d => d.Id == deviceId) is not { } device)
+            {
+                return ChangeResult.DeviceUnavailable;
+            }
+
+            return await pairing.PairAsync(device, ct) switch
+            {
+                PairingOutcome.Paired => ChangeResult.Done,
+                PairingOutcome.Refused => ChangeResult.Refused,
+                PairingOutcome.NotSupported => ChangeResult.NotSupported,
+                _ => ChangeResult.Unreachable,
+            };
+        }, ct);
+
+    public Task<ChangeResult> UnpairAsync(string deviceId, CancellationToken ct) =>
+        ExclusivelyAsync(async () =>
+        {
+            var devices = await wireless.ReadDevicesAsync(ct);
+            if (devices.FirstOrDefault(d => d.Id == deviceId) is not { } device)
+            {
+                return ChangeResult.DeviceUnavailable;
+            }
+
+            await pairing.RequestUnpairAsync(device, ct);
+            return await ConfirmAsync(
+                async () => (await wireless.ReadDevicesAsync(ct)).All(d => d.Id != deviceId),
+                UnpairTimeout, ConnectionInterval, ct);
         }, ct);
 
     public void Dispose() => _oneChangeAtATime.Dispose();

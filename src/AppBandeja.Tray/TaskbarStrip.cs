@@ -13,14 +13,13 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace AppBandeja.Tray;
 
 /// <summary>
-/// Caixa sobre a barra de tarefas com os aparelhos conectados e a bateria. Nunca some.
+/// Caixa sobre a barra de tarefas com os aparelhos conectados e o nível da bateria de cada um.
 /// Fica por cima da barra em vez de dentro dela: o Windows 11 não aceita mais faixas de terceiros,
 /// e se anexar à janela do Explorer poderia travá-lo junto com este aplicativo.
 /// </summary>
 internal sealed class TaskbarStrip : Form
 {
     private const int FollowIntervalMs = 400;
-    private const int LowBatteryPercent = 20;
 
     // Medidas em pixels lógicos (100%).
     private const int Gap = 6;
@@ -28,7 +27,13 @@ internal sealed class TaskbarStrip : Form
     private const int IconWidth = 23;
     private const int DeviceGap = 12;
     private const int VerticalInset = 5;
-    private const int CornerRadius = 14;
+    private const int BatteryWidth = 20;
+    private const int BatteryHeight = 10;
+    private const int BatteryTip = 2;
+    private const int TextGap = 5;
+
+    // A caixa é menor que o painel: arredonda na mesma proporção.
+    private const double CornerRatio = 14.0 / 22;
     private const float OutlineWidth = 1.5f;
     private const string IconFamily = "Segoe Fluent Icons";
     private const string TextFamily = "Segoe UI Variable Text";
@@ -37,6 +42,8 @@ internal sealed class TaskbarStrip : Form
 
     private readonly DeviceMonitor _monitor;
     private readonly PanelWindow _panel;
+    private Preferences _preferences;
+    private Theme _theme;
     private readonly System.Windows.Forms.Timer _follow = new() { Interval = FollowIntervalMs };
     private readonly ToolTip _tip = new();
     private readonly WINEVENTPROC _onForeground;
@@ -44,10 +51,12 @@ internal sealed class TaskbarStrip : Form
     private Size _paintedSize;
     private bool _isHovered;
 
-    public TaskbarStrip(DeviceMonitor monitor, PanelWindow panel)
+    public TaskbarStrip(DeviceMonitor monitor, PanelWindow panel, Preferences preferences)
     {
         _monitor = monitor;
         _panel = panel;
+        _preferences = preferences;
+        _theme = Theme.From(preferences);
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
@@ -71,6 +80,14 @@ internal sealed class TaskbarStrip : Form
 
         Show();
         OnDevicesChanged(this, EventArgs.Empty);
+    }
+
+    public void Apply(Preferences preferences)
+    {
+        _preferences = preferences;
+        _theme = Theme.From(preferences);
+        Follow();
+        Render();
     }
 
     protected override bool ShowWithoutActivation => true;
@@ -155,6 +172,12 @@ internal sealed class TaskbarStrip : Form
             return;
         }
 
+        if (_preferences.HideInFullScreen && Taskbar.IsCoveredByFullScreen())
+        {
+            Hide();
+            return;
+        }
+
         var taskbar = Taskbar.Find();
         var flags = SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW;
         if (taskbar is null)
@@ -186,8 +209,20 @@ internal sealed class TaskbarStrip : Form
         }
 
         using var font = CreateFont(TextFamily, TextSize, FontStyle.Bold);
-        var devices = _monitor.Connected.Sum(d => Scale(IconWidth) + (Describe(d) is { } text ? Measure(text, font) : 0));
+        var devices = _monitor.Connected.Sum(d => DeviceWidth(d, font));
         return devices + (Scale(DeviceGap) * (_monitor.Connected.Count - 1)) + (2 * Scale(Padding96));
+    }
+
+    private int DeviceWidth(WirelessDevice device, Font font)
+    {
+        var width = Scale(IconWidth);
+        if (Describe(device) is not { } percent)
+        {
+            return width;
+        }
+
+        width += Scale(BatteryWidth + BatteryTip);
+        return _preferences.ShowPercent ? width + Scale(TextGap) + Measure(percent, font) : width;
     }
 
     /// <summary>Janela com transparência por pixel: é o que permite cantos redondos sem serrilhado.</summary>
@@ -215,17 +250,11 @@ internal sealed class TaskbarStrip : Form
     {
         var stroke = OutlineWidth * DeviceDpi / 96;
         var box = new RectangleF(stroke / 2, stroke / 2, Width - stroke, Height - stroke);
-        var diameter = Math.Min(2 * Scale(CornerRadius), box.Height);
+        var diameter = Math.Clamp(2 * Scale((int)Math.Round(_preferences.CornerRadius * CornerRatio)), 1, box.Height);
 
-        using var path = new GraphicsPath();
-        path.AddArc(box.Left, box.Top, diameter, diameter, 180, 90);
-        path.AddArc(box.Right - diameter, box.Top, diameter, diameter, 270, 90);
-        path.AddArc(box.Right - diameter, box.Bottom - diameter, diameter, diameter, 0, 90);
-        path.AddArc(box.Left, box.Bottom - diameter, diameter, diameter, 90, 90);
-        path.CloseFigure();
-
-        using var fill = new SolidBrush(_isHovered ? Theme.Raised : Theme.Graphite);
-        using var outline = new Pen(Theme.Orange, stroke);
+        using var path = RoundedPath(box, diameter);
+        using var fill = new SolidBrush(_isHovered ? _theme.Raised : _theme.Chassis);
+        using var outline = new Pen(_theme.Accent, stroke);
         graphics.FillPath(fill, path);
         graphics.DrawPath(outline, path);
     }
@@ -238,23 +267,57 @@ internal sealed class TaskbarStrip : Form
 
         if (_monitor.Connected.Count == 0)
         {
-            Draw(graphics, ToGlyph(DeviceKind.Other), iconFont, Theme.Quiet, x);
+            Draw(graphics, ToGlyph(DeviceKind.Other), iconFont, _theme.Quiet, x);
             return;
         }
 
         foreach (var device in _monitor.Connected)
         {
-            var isLow = device.BatteryPercent <= LowBatteryPercent;
-            Draw(graphics, ToGlyph(device.Kind), iconFont, isLow ? Theme.Alert : Theme.Orange, x);
-            x += Scale(IconWidth);
-            if (Describe(device) is { } percent)
+            Draw(graphics, ToGlyph(device.Kind), iconFont, _theme.Accent, x);
+            if (device.BatteryPercent is { } percent && Describe(device) is { } text)
             {
-                Draw(graphics, percent, textFont, isLow ? Theme.Alert : Theme.Ink, x);
-                x += Measure(percent, textFont);
+                var level = _theme.ForBattery(percent, _preferences.LowBatteryPercent);
+                var batteryLeft = x + Scale(IconWidth);
+                DrawBattery(graphics, percent, level, batteryLeft);
+                if (_preferences.ShowPercent)
+                {
+                    var isLow = percent < _preferences.LowBatteryPercent;
+                    Draw(graphics, text, textFont, isLow ? level : _theme.Ink,
+                        batteryLeft + Scale(BatteryWidth + BatteryTip + TextGap));
+                }
             }
 
-            x += Scale(DeviceGap);
+            x += DeviceWidth(device, textFont) + Scale(DeviceGap);
         }
+    }
+
+    private void DrawBattery(Graphics graphics, int percent, Color level, int left)
+    {
+        var stroke = OutlineWidth * DeviceDpi / 96;
+        var top = (Height - Scale(BatteryHeight)) / 2f;
+        var body = new RectangleF(left + (stroke / 2), top, Scale(BatteryWidth) - stroke, Scale(BatteryHeight));
+        using var pen = new Pen(level, stroke);
+        using var brush = new SolidBrush(level);
+        using var outline = RoundedPath(body, Scale(5));
+        graphics.DrawPath(pen, outline);
+        graphics.FillRectangle(
+            brush, left + Scale(BatteryWidth), top + (body.Height * 0.3f), Scale(BatteryTip), body.Height * 0.4f);
+
+        // Carga mínima visível: uma bateria em 1% não pode parecer um desenho vazio.
+        var inside = RectangleF.Inflate(body, -stroke * 1.4f, -stroke * 1.4f);
+        inside.Width = Math.Max(stroke, inside.Width * percent / 100f);
+        graphics.FillRectangle(brush, inside);
+    }
+
+    private static GraphicsPath RoundedPath(RectangleF box, float diameter)
+    {
+        var path = new GraphicsPath();
+        path.AddArc(box.Left, box.Top, diameter, diameter, 180, 90);
+        path.AddArc(box.Right - diameter, box.Top, diameter, diameter, 270, 90);
+        path.AddArc(box.Right - diameter, box.Bottom - diameter, diameter, diameter, 0, 90);
+        path.AddArc(box.Left, box.Bottom - diameter, diameter, diameter, 90, 90);
+        path.CloseFigure();
+        return path;
     }
 
     private void Draw(Graphics graphics, string text, Font font, Color color, int x)

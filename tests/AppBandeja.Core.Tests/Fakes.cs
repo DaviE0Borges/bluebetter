@@ -65,6 +65,57 @@ internal sealed class FakeWireless : IWirelessSystem
         Task.FromResult(SettlesAfter is { } limit && _checks++ >= limit);
 }
 
+internal sealed class FakePairing(FakeWireless wireless) : IPairingSystem
+{
+    public event EventHandler? DiscoveryChanged;
+
+    public event EventHandler<PairingPrompt>? Prompted;
+
+    public Discovery Discovery { get; private set; } = new(false, [new("novo", "Novo", DeviceKind.Headphones)]);
+
+    public PairingOutcome Outcome { get; init; } = PairingOutcome.Paired;
+
+    /// <summary>False imita o sistema que aceita o pedido e não remove.</summary>
+    public bool Obeys { get; init; } = true;
+
+    public List<string> Requests { get; } = [];
+
+    public void StartDiscovery() => Search(true);
+
+    public void StopDiscovery() => Search(false);
+
+    public Task<PairingOutcome> PairAsync(NearbyDevice device, CancellationToken ct)
+    {
+        Requests.Add(device.Id);
+        Prompted?.Invoke(this, new PairingPrompt(device.Name, "1", true));
+        return Task.FromResult(Outcome);
+    }
+
+    public void AnswerPrompt(bool isAccepted) => Requests.Add($"resposta {isAccepted}");
+
+    public Task RequestUnpairAsync(WirelessDevice device, CancellationToken ct)
+    {
+        Requests.Add(device.Id);
+        if (Obeys)
+        {
+            wireless.Devices.RemoveAll(d => d.Id == device.Id);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void Search(bool isSearching)
+    {
+        Discovery = Discovery with { IsSearching = isSearching };
+        DiscoveryChanged?.Invoke(this, EventArgs.Empty);
+    }
+}
+
+internal sealed class FakeStartup : IStartup
+{
+    public bool IsEnabled { get; set; }
+}
+
 /// <summary>Relógio que pula as esperas na hora, para testar prazos sem dormir.</summary>
 internal sealed class SkippingClock : TimeProvider
 {

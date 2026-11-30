@@ -14,11 +14,9 @@ internal sealed class PanelWindow : Form
 {
     // .example é reservado: nunca aponta para um site real.
     private const string Origin = "https://painel.example";
-    private static readonly Size PanelSize = new(420, 640);
+    private static readonly Size PanelSize = new(420, 700);
     private const int Margin96 = 12;
 
-    // Igual ao raio do contorno em ui/src/panel.css.
-    private const int CornerRadius = 22;
     private const int RiseDistance = 28;
     private const int RiseMs = 160;
     private const int FrameMs = 10;
@@ -32,9 +30,10 @@ internal sealed class PanelWindow : Form
     private long _hiddenAt;
     private long _riseStartedAt;
     private int _restingTop;
+    private int _cornerRadius;
     private bool _isReady;
 
-    public PanelWindow(Bridge bridge, string webViewFolder)
+    public PanelWindow(Bridge bridge, string webViewFolder, Preferences preferences)
     {
         _bridge = bridge;
         _webViewFolder = webViewFolder;
@@ -42,19 +41,29 @@ internal sealed class PanelWindow : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
         TopMost = true;
-        BackColor = Theme.Graphite;
-        _view.DefaultBackgroundColor = Theme.Graphite;
         Text = "Dispositivos";
         Controls.Add(_view);
 
         // Cria o handle já, para receber avisos e carregar o painel antes do primeiro clique.
         UseOwnCorners();
+        Apply(preferences);
         _rise.Tick += (_, _) => Rise();
         BeginInvoke(async () => await StartViewAsync());
     }
 
     /// <summary>Um aparelho foi conectado ou desconectado pelo painel.</summary>
     public event EventHandler? ConnectionChanged;
+
+    /// <summary>O painel sumiu: nada que só interessa a ele deve continuar rodando.</summary>
+    public event EventHandler? Hidden;
+
+    public void Apply(Preferences preferences)
+    {
+        _cornerRadius = preferences.CornerRadius;
+        BackColor = Theme.From(preferences).Chassis;
+        _view.DefaultBackgroundColor = BackColor;
+        CutCorners();
+    }
 
     public void Toggle(Rectangle anchor)
     {
@@ -104,15 +113,27 @@ internal sealed class PanelWindow : Form
         }
     }
 
+    /// <summary>Pode ser chamado de qualquer thread.</summary>
+    public void Send(BridgeMessage message)
+    {
+        if (IsHandleCreated && !IsDisposed)
+        {
+            BeginInvoke(() => Post(message));
+        }
+    }
+
     protected override void OnSizeChanged(EventArgs e)
     {
         base.OnSizeChanged(e);
-        if (!IsHandleCreated)
+        if (IsHandleCreated)
         {
-            return;
+            CutCorners();
         }
+    }
 
-        var diameter = LogicalToDeviceUnits(2 * CornerRadius);
+    private void CutCorners()
+    {
+        var diameter = LogicalToDeviceUnits(2 * _cornerRadius);
         var outline = PInvoke.CreateRoundRectRgn(0, 0, Width + 1, Height + 1, diameter, diameter);
         try
         {
@@ -177,6 +198,7 @@ internal sealed class PanelWindow : Form
         _rise.Stop();
         _hiddenAt = Environment.TickCount64;
         Hide();
+        Hidden?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task StartViewAsync()
@@ -229,7 +251,7 @@ internal sealed class PanelWindow : Form
 
             // Fora da thread da janela: ler Bluetooth e esperar a conexão não pode travar o painel.
             Post(await Task.Run(() => _bridge.HandleAsync(request, closing), closing));
-            if (request is SetConnected)
+            if (request is SetConnected or Pair or Unpair)
             {
                 NotifyChanged();
                 ConnectionChanged?.Invoke(this, EventArgs.Empty);

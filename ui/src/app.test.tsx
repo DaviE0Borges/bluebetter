@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './app'
 import type { Bridge } from './bridge'
+import { DEFAULT_PREFERENCES } from './bridge'
 import { createDemoBridge } from './demo-bridge'
 import { createQueryClient } from './use-panel'
 
@@ -99,7 +100,7 @@ describe('leitura', () => {
   })
 
   it('orienta quando não há dispositivos', async () => {
-    await renderWith({ readPanel: async () => ({ audio: [], wireless: [] }) })
+    await renderWith({ readPanel: async () => ({ audio: [], wireless: [], preferences: DEFAULT_PREFERENCES }) })
     expect(screen.getByText(/Nenhum aparelho pareado/)).toBeTruthy()
     expect(screen.getByText(/Nenhum dispositivo ativo/)).toBeTruthy()
   })

@@ -1,15 +1,23 @@
-/* Mesmas cores de src/AppBandeja.Tray/Theme.cs. */
+/* Mesmas cores de src/AppBandeja.Tray/Theme.cs. As escolhidas pelo usuário vêm de theme.tsx. */
 :root {
-  --chassis: #17181c;
-  --face: #22242b;
-  --raised: #2b2e37;
-  --groove: #0f1013;
-  --ink: #f4f1ec;
-  --ink-quiet: #a9abb5;
-  --edge: #747784;
+  --chassis: light-dark(#f6f4f1, #17181c);
+  --face: light-dark(#e9e5df, #22242b);
+  --raised: light-dark(#d9d4cc, #2b2e37);
+  --groove: light-dark(#ffffff, #0f1013);
+  --ink: light-dark(#1d1e23, #f4f1ec);
+  --ink-quiet: light-dark(#5a5c66, #a9abb5);
+  --edge: light-dark(#7b7d88, #747784);
+  --alert: light-dark(#b81f1f, #ff6b6b);
+  --battery-good: light-dark(#17803d, #3ddc84);
+  --battery-medium: light-dark(#a86400, #ffc233);
+  --battery-low: light-dark(#d02828, #ff5a5a);
+  --outline: #ff7a1a;
   --general: #ff7a1a;
   --communications: #6cb6ff;
-  --alert: #ff6b6b;
+  --corner: 22px;
+
+  scrollbar-color: var(--edge) transparent;
+  scrollbar-width: thin;
   color-scheme: dark;
 }
 
@@ -17,8 +25,8 @@
 body::after {
   position: fixed;
   inset: 0;
-  border: 2px solid var(--general);
-  border-radius: 22px;
+  border: 2px solid var(--outline);
+  border-radius: var(--corner);
   pointer-events: none;
   content: '';
 }
@@ -29,8 +37,6 @@ body::after {
 
 body {
   margin: 0;
-  scrollbar-color: var(--raised) transparent;
-  scrollbar-width: thin;
   background: var(--chassis);
   color: var(--ink);
   font: 400 14px/1.4 'Archivo Variable', sans-serif;
@@ -121,27 +127,36 @@ fieldset {
   font-variant-numeric: tabular-nums;
 }
 
-.level {
+.battery-icon {
   flex: none;
-  width: 30px;
-  height: 5px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--raised);
+  width: 26px;
+  height: 12px;
+  fill: var(--edge);
+  stroke: none;
 }
 
-.level > span {
-  display: block;
-  height: 100%;
-  background: var(--edge);
+.battery-body {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
 }
 
-.device[data-connected='true'] .level > span {
-  background: var(--general);
+.device[data-connected='true'] .battery-icon {
+  --level: var(--battery-good);
+
+  fill: var(--level);
 }
 
-.device[data-connected='true'][data-low='true'] .level > span {
-  background: var(--alert);
+.device[data-connected='true'] .battery-icon[data-level='medium'] {
+  --level: var(--battery-medium);
+}
+
+.device[data-connected='true'] .battery-icon[data-level='low'] {
+  --level: var(--battery-low);
+}
+
+.device[data-connected='true'] .battery-body {
+  stroke: var(--level);
 }
 
 .device .alert {
@@ -193,6 +208,236 @@ fieldset {
   border-color: var(--raised);
   color: var(--ink-quiet);
   cursor: progress;
+}
+
+.action[data-danger] {
+  border-color: var(--alert);
+  color: var(--alert);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 -4px 10px;
+}
+
+.tabs button {
+  flex: 1;
+  min-height: 36px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-quiet);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  color: var(--ink);
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--face);
+  color: var(--ink);
+}
+
+h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.heading + .empty {
+  padding: 2px 0 6px;
+}
+
+.section {
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--raised);
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.confirm,
+.prompt {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--face);
+  color: var(--ink);
+}
+
+.pin {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+}
+
+.success {
+  margin-top: 8px;
+  color: var(--battery-good);
+  font-weight: 600;
+}
+
+.field {
+  display: block;
+  margin: 0 0 14px;
+}
+
+.field legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.segments {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--face);
+}
+
+.segments label {
+  position: relative;
+  flex: auto;
+  cursor: pointer;
+}
+
+.segments input {
+  position: absolute;
+  opacity: 0;
+}
+
+.segments span {
+  display: block;
+  padding: 5px 10px;
+  border-radius: 10px;
+  color: var(--ink-quiet);
+  font-weight: 600;
+  text-align: center;
+}
+
+.segments input:checked + span {
+  background: var(--chassis);
+  color: var(--ink);
+}
+
+.segments input:focus-visible + span {
+  outline: 2px solid var(--ink);
+}
+
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.swatch {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border-radius: 50%;
+  appearance: none;
+  cursor: pointer;
+}
+
+.swatch:checked {
+  box-shadow: 0 0 0 2px var(--chassis), 0 0 0 4px var(--ink);
+}
+
+.hex {
+  min-width: 0;
+  width: 84px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--groove);
+}
+
+.hex[aria-invalid='true'] {
+  border-color: var(--alert);
+}
+
+.swatches + .empty {
+  padding: 6px 0 0;
+}
+
+.range {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-weight: 600;
+}
+
+.range .value {
+  font-variant-numeric: tabular-nums;
+}
+
+.range input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 6px 0 0;
+  accent-color: var(--general);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.switch input {
+  display: flex;
+  align-items: center;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--groove);
+  appearance: none;
+  cursor: pointer;
+}
+
+.switch input::before {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--edge);
+  content: '';
+}
+
+.switch input:checked {
+  justify-content: flex-end;
+  border-color: var(--general);
+}
+
+.switch input:checked::before {
+  background: var(--general);
+}
+
+.reset {
+  width: 100%;
 }
 
 .flows {

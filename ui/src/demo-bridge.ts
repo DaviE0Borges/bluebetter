@@ -1,6 +1,9 @@
-import type { Bridge, Panel } from './bridge'
+import { DEFAULT_PREFERENCES, type Bridge, type BridgeEvents, type Discovery, type Panel } from './bridge'
+
+const NEARBY: Discovery['devices'] = [{ id: 'k380', name: 'Teclado K380', kind: 'keyboard' }]
 
 const INITIAL: Panel = {
+  preferences: DEFAULT_PREFERENCES,
   wireless: [
     { id: 'w800', name: 'EDIFIER W800BT', kind: 'headphones', isConnected: true, canToggle: true, batteryPercent: 60 },
     { id: 'g3', name: 'G3PRO Mouse', kind: 'mouse', isConnected: false, canToggle: false, batteryPercent: 100 },
@@ -23,10 +26,14 @@ const wait = (delayMs: number) => new Promise<void>((resolve) => setTimeout(reso
 
 export const createDemoBridge = (delayMs = 350): Bridge => {
   let panel = INITIAL
+  let nearby = NEARBY
+  let events: BridgeEvents | undefined
 
   return {
     isDemo: true,
-    subscribe: () => {},
+    subscribe: (listener) => {
+      events = listener
+    },
     readPanel: async () => panel,
     switchDefault: async (deviceId, usage) => {
       await wait(delayMs)
@@ -46,6 +53,25 @@ export const createDemoBridge = (delayMs = 350): Bridge => {
         ...panel,
         wireless: panel.wireless.map((device) => (device.id === deviceId ? { ...device, isConnected } : device)),
       }
+    },
+    savePreferences: async (preferences) => {
+      panel = { ...panel, preferences }
+    },
+    setDiscovery: async (isSearching) => {
+      events?.discovery({ isSearching, devices: isSearching ? nearby : [] })
+    },
+    pair: async (deviceId) => {
+      await wait(delayMs * 3)
+      const found = nearby.filter((device) => device.id === deviceId)
+      nearby = nearby.filter((device) => device.id !== deviceId)
+      const paired = found.map((device) => ({ ...device, isConnected: true, canToggle: false, batteryPercent: null }))
+      panel = { ...panel, wireless: [...panel.wireless, ...paired] }
+      events?.discovery({ isSearching: true, devices: nearby })
+    },
+    answerPairing: async () => {},
+    unpair: async (deviceId) => {
+      await wait(delayMs)
+      panel = { ...panel, wireless: panel.wireless.filter((device) => device.id !== deviceId) }
     },
   }
 }
