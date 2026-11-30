@@ -27,8 +27,15 @@ public enum DeviceKind
 public sealed record AudioDevice(string Id, string Name, AudioFlow Flow, IReadOnlyList<AudioUsage> DefaultFor);
 
 /// <param name="CanToggle">O computador consegue conectar e desconectar; alguns aparelhos só conectam sozinhos.</param>
+/// <param name="LastConnected">Null quando o sistema não informa.</param>
 public sealed record WirelessDevice(
-    string Id, string Name, DeviceKind Kind, bool IsConnected, bool CanToggle, int? BatteryPercent);
+    string Id,
+    string Name,
+    DeviceKind Kind,
+    bool IsConnected,
+    bool CanToggle,
+    int? BatteryPercent,
+    DateTimeOffset? LastConnected = null);
 
 /// <summary>Áudio do sistema operacional. Uma implementação por plataforma.</summary>
 public interface IAudioSystem

@@ -5,10 +5,10 @@ const NEARBY: Discovery['devices'] = [{ id: 'k380', name: 'Teclado K380', kind: 
 const INITIAL: Panel = {
   preferences: DEFAULT_PREFERENCES,
   wireless: [
-    { id: 'w800', name: 'EDIFIER W800BT', kind: 'headphones', isConnected: true, canToggle: true, batteryPercent: 60 },
-    { id: 'g3', name: 'G3PRO Mouse', kind: 'mouse', isConnected: false, canToggle: false, batteryPercent: 100 },
-    { id: 'jbl', name: 'JBL Flip 4', kind: 'speaker', isConnected: false, canToggle: true, batteryPercent: null },
-    { id: 's25', name: 'S25 Ultra', kind: 'phone', isConnected: false, canToggle: false, batteryPercent: 80 },
+    { id: 'w800', name: 'EDIFIER W800BT', kind: 'headphones', isConnected: true, canToggle: true, batteryPercent: 60, lastConnected: null },
+    { id: 'g3', name: 'G3PRO Mouse', kind: 'mouse', isConnected: false, canToggle: false, batteryPercent: 100, lastConnected: '2026-09-16T13:05:49-03:00' },
+    { id: 'jbl', name: 'JBL Flip 4', kind: 'speaker', isConnected: false, canToggle: true, batteryPercent: null, lastConnected: '2026-11-15T18:13:21-03:00' },
+    { id: 's25', name: 'S25 Ultra', kind: 'phone', isConnected: false, canToggle: false, batteryPercent: 80, lastConnected: '2026-11-30T16:01:25-03:00' },
   ],
   audio: [
     { id: 'o1', name: 'Fones de ouvido (EDIFIER W800BT)', flow: 'output', defaultFor: ['general'] },
@@ -64,7 +64,7 @@ export const createDemoBridge = (delayMs = 350): Bridge => {
       await wait(delayMs * 3)
       const found = nearby.filter((device) => device.id === deviceId)
       nearby = nearby.filter((device) => device.id !== deviceId)
-      const paired = found.map((device) => ({ ...device, isConnected: true, canToggle: false, batteryPercent: null }))
+      const paired = found.map((device) => ({ ...device, isConnected: true, canToggle: false, batteryPercent: null, lastConnected: null }))
       panel = { ...panel, wireless: [...panel.wireless, ...paired] }
       events?.discovery({ isSearching: true, devices: nearby })
     },

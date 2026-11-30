@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Discovery, FailureReason, WirelessDevice } from './bridge'
 import { KindIcon } from './icons'
+import { byMostRecent, describeLastConnected } from './last-connected'
 import { failureReason, usePair, usePairingAnswer, usePairingPrompt, useDiscovery, useSetDiscovery, useUnpair } from './use-panel'
 
 const PAIR_ERRORS: Partial<Record<FailureReason, string>> = {
@@ -107,7 +108,7 @@ const PairedRow = ({ device }: { device: WirelessDevice }) => {
       <KindIcon kind={device.kind} />
       <div className="device-text">
         <strong title={device.name}>{device.name}</strong>
-        <span className="battery">{device.isConnected ? 'Conectado' : 'Desconectado'}</span>
+        <span className="battery">{device.isConnected ? 'Conectado agora' : describeLastConnected(device.lastConnected)}</span>
       </div>
       {!isConfirming && (
         <button type="button" className="action" aria-label={`Remover ${device.name}`} onClick={() => setIsConfirming(true)}>
@@ -151,7 +152,7 @@ export const BluetoothTab = ({ devices }: { devices: WirelessDevice[] }) => (
       <h2>Pareados</h2>
       {devices.length === 0 && <p className="empty">Nenhum aparelho pareado. Procure um acima.</p>}
       <ul>
-        {devices.map((device) => (
+        {devices.toSorted(byMostRecent).map((device) => (
           <PairedRow key={device.id} device={device} />
         ))}
       </ul>

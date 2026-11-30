@@ -33,6 +33,7 @@ export const panelSchema = z.object({
       isConnected: z.boolean(),
       canToggle: z.boolean(),
       batteryPercent: z.number().int().min(0).max(100).nullable(),
+      lastConnected: z.iso.datetime({ offset: true }).nullable(),
     }),
   ),
   preferences: preferencesSchema,

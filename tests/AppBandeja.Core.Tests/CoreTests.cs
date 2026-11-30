@@ -203,7 +203,8 @@ public sealed class SpeaksTheContract
                     new("b", "Mic", AudioFlow.Input, []),
                 ],
                 [
-                    new("w", "X", DeviceKind.Headphones, true, true, 60),
+                    new("w", "X", DeviceKind.Headphones, true, true, 60,
+                        new DateTimeOffset(2026, 11, 15, 15, 13, 21, TimeSpan.FromHours(-3))),
                     new("o", "Y", DeviceKind.Other, false, false, null),
                 ],
                 Sample)),

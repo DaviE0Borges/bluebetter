@@ -18,7 +18,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
     public async Task<IReadOnlyList<WirelessDevice>> ReadDevicesAsync(CancellationToken ct)
     {
         var pairings = await ReadPairingsAsync(ct);
-        var batteries = await ReadNodeBatteriesAsync(ct);
+        var facts = await ReadNodeFactsAsync(ct);
         var audioContainers = BluetoothAudio.ReadContainers();
 
         return
@@ -29,16 +29,15 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
                 {
                     var hasAudio = group.First().ContainerId is { } id && audioContainers.Contains(id);
                     var kind = group.Select(p => p.Kind).FirstOrDefault(k => k != DeviceKind.Other, DeviceKind.Other);
-                    int? nodeBattery = group.First().ContainerId is { } key && batteries.TryGetValue(key, out var percent)
-                        ? percent
-                        : null;
+                    var known = group.First().ContainerId is { } key ? facts.GetValueOrDefault(key) : null;
                     return new WirelessDevice(
                         group.Key,
                         group.First().Name,
                         kind == DeviceKind.Other && hasAudio ? DeviceKind.Speaker : kind,
                         group.Any(p => p.IsConnected),
                         hasAudio && group.Any(p => p.ClassicAddress is not null),
-                        group.Select(p => p.Battery).FirstOrDefault(b => b is not null) ?? nodeBattery);
+                        group.Select(p => p.Battery).FirstOrDefault(b => b is not null) ?? known?.Battery,
+                        known?.LastConnected);
                 })
                 .OrderByDescending(d => d.IsConnected)
                 .ThenBy(d => d.Name, StringComparer.CurrentCulture),
@@ -129,33 +128,67 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
     private static Guid? ReadContainer(DeviceInformation info) =>
         info.Properties.TryGetValue(AepContainerId, out var value) && value is Guid id ? id : null;
 
-    private async Task<Dictionary<Guid, int>> ReadNodeBatteriesAsync(CancellationToken ct)
+    /// <summary>O que o Windows guarda em cada parte do aparelho, reunido por aparelho.</summary>
+    private sealed record NodeFacts(int? Battery, DateTimeOffset? LastConnected);
+
+    private async Task<Dictionary<Guid, NodeFacts>> ReadNodeFactsAsync(CancellationToken ct)
     {
-        var batteries = new Dictionary<Guid, int>();
+        var facts = new Dictionary<Guid, NodeFacts>();
         try
         {
             var nodes = await DeviceInformation
-                .FindAllAsync(string.Empty, [NodeContainerId, .. settings.BatteryProperties], DeviceInformationKind.Device)
+                .FindAllAsync(
+                    string.Empty,
+                    [NodeContainerId, settings.LastConnectedProperty, .. settings.BatteryProperties],
+                    DeviceInformationKind.Device)
                 .AsTask(ct);
             foreach (var node in nodes)
             {
-                foreach (var property in settings.BatteryProperties)
+                if (!node.Properties.TryGetValue(NodeContainerId, out var container) || container is not Guid id)
                 {
-                    if (node.Properties.TryGetValue(NodeContainerId, out var container) && container is Guid id
-                        && node.Properties.TryGetValue(property, out var value) && value is byte percent && percent <= 100)
-                    {
-                        batteries.TryAdd(id, percent);
-                    }
+                    continue;
                 }
+
+                var known = facts.GetValueOrDefault(id) ?? new NodeFacts(null, null);
+                facts[id] = new NodeFacts(
+                    known.Battery ?? ReadBattery(node), Latest(known.LastConnected, ReadLastConnected(node)));
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            reportProblem(exception, "Falha ao ler a bateria guardada pelo Windows.");
+            reportProblem(exception, "Falha ao ler o que o Windows guarda sobre os aparelhos.");
         }
 
-        return batteries;
+        return facts;
     }
+
+    private int? ReadBattery(DeviceInformation node)
+    {
+        foreach (var property in settings.BatteryProperties)
+        {
+            if (node.Properties.TryGetValue(property, out var value) && value is byte percent && percent <= 100)
+            {
+                return percent;
+            }
+        }
+
+        return null;
+    }
+
+    private DateTimeOffset? ReadLastConnected(DeviceInformation node)
+    {
+        if (!node.Properties.TryGetValue(settings.LastConnectedProperty, out var value) || value is not DateTimeOffset raw)
+        {
+            return null;
+        }
+
+        // O driver grava a hora local como se fosse UTC; converter de novo deslocaria o fuso.
+        return new DateTimeOffset(DateTime.SpecifyKind(raw.UtcDateTime, DateTimeKind.Local));
+    }
+
+    // Clássico e BLE do mesmo aparelho têm datas separadas; vale a mais recente.
+    private static DateTimeOffset? Latest(DateTimeOffset? first, DateTimeOffset? second) =>
+        first is null || second > first ? second ?? first : first;
 
     private async Task<int?> ReadGattBatteryAsync(BluetoothLEDevice device, CancellationToken ct)
     {

@@ -117,6 +117,13 @@ describe('remover aparelho', () => {
     expect(screen.getByText('EDIFIER W800BT')).toBeTruthy()
   })
 
+  it('mostra a última conexão só de quem está desconectado', async () => {
+    await openTab('Bluetooth')
+    expect(screen.getByText('Última conexão: 16/09/2026 às', { exact: false })).toBeTruthy()
+    expect(screen.getByText('Conectado agora')).toBeTruthy()
+    expect(screen.queryByText('Sem registro de conexão')).toBeNull()
+  })
+
   it('alerta que o aparelho está em uso', async () => {
     const { user } = await openTab('Bluetooth')
     await user.click(screen.getByRole('button', { name: 'Remover EDIFIER W800BT' }))
@@ -171,7 +178,7 @@ describe('bateria', () => {
     'em %i%% fica %s', async (batteryPercent, level) => {
       const readPanel = async () => ({
         audio: [],
-        wireless: [{ id: 'x', name: 'X', kind: 'mouse', isConnected: true, canToggle: false, batteryPercent }],
+        wireless: [{ id: 'x', name: 'X', kind: 'mouse', isConnected: true, canToggle: false, batteryPercent, lastConnected: null }],
         preferences: DEFAULT_PREFERENCES,
       })
       const { container } = await openTab('Início', { readPanel })

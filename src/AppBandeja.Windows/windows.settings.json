@@ -1,6 +1,7 @@
 {
   "bluetoothDisconnectIoctl": 4259852,
   "batteryProperties": [ "{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2" ],
+  "lastConnectedProperty": "{2BD67D8B-8BEB-48D5-87E0-6CDA3428040A} 11",
   "policyConfig": {
     "classId": "870af99c-171d-4f9e-af0d-e63df40c2bc9",
     "interfaceId": "f8679f50-850a-41cf-9c72-430f290290c8",

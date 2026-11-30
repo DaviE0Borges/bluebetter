@@ -1,5 +1,5 @@
 [
-  {"type":"panel","requestId":"1","panel":{"audio":[{"id":"a","name":"Fones (X)","flow":"output","defaultFor":["general","communications"]},{"id":"b","name":"Mic","flow":"input","defaultFor":[]}],"wireless":[{"id":"w","name":"X","kind":"headphones","isConnected":true,"canToggle":true,"batteryPercent":60},{"id":"o","name":"Y","kind":"other","isConnected":false,"canToggle":false,"batteryPercent":null}],"preferences":{"theme":"light","accentColor":"#ff7a1a","callsColor":"#6cb6ff","cornerRadius":22,"showPercent":true,"lowBatteryPercent":20,"hideInFullScreen":false,"startWithSystem":true}}},
+  {"type":"panel","requestId":"1","panel":{"audio":[{"id":"a","name":"Fones (X)","flow":"output","defaultFor":["general","communications"]},{"id":"b","name":"Mic","flow":"input","defaultFor":[]}],"wireless":[{"id":"w","name":"X","kind":"headphones","isConnected":true,"canToggle":true,"batteryPercent":60,"lastConnected":"2026-11-15T15:13:21-03:00"},{"id":"o","name":"Y","kind":"other","isConnected":false,"canToggle":false,"batteryPercent":null,"lastConnected":null}],"preferences":{"theme":"light","accentColor":"#ff7a1a","callsColor":"#6cb6ff","cornerRadius":22,"showPercent":true,"lowBatteryPercent":20,"hideInFullScreen":false,"startWithSystem":true}}},
   {"type":"done","requestId":"2"},
   {"type":"failed","requestId":"3","reason":"notConfirmed"},
   {"type":"changed"},

@@ -7,7 +7,7 @@ public sealed record PolicyConfigSettings(Guid ClassId, Guid InterfaceId, int Se
 
 /// <summary>Valores do Windows que o metadado do CsWin32 não fornece; por isso ficam em configuração.</summary>
 public sealed record WindowsSettings(
-    uint BluetoothDisconnectIoctl, IReadOnlyList<string> BatteryProperties, PolicyConfigSettings PolicyConfig)
+    uint BluetoothDisconnectIoctl, IReadOnlyList<string> BatteryProperties, string LastConnectedProperty, PolicyConfigSettings PolicyConfig)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
