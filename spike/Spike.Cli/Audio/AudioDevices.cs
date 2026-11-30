@@ -20,7 +20,7 @@ internal enum AudioRole
     Communications,
 }
 
-internal sealed record AudioDevice(string Id, string Name, AudioFlow Flow, bool IsActive);
+internal sealed record AudioDevice(string Id, string Name, AudioFlow Flow, bool IsActive, bool IsAbsent);
 
 /// <summary>Leitura dos dispositivos de áudio e de quais são os padrões.</summary>
 internal static class AudioDevices
@@ -48,7 +48,8 @@ internal static class AudioDevices
                     ReadId(endpoint),
                     ReadName(endpoint, state, nameKey) ?? "(sem nome)",
                     flow,
-                    state == DEVICE_STATE.DEVICE_STATE_ACTIVE));
+                    state == DEVICE_STATE.DEVICE_STATE_ACTIVE,
+                    state == DEVICE_STATE.DEVICE_STATE_NOTPRESENT));
             }
         }
 

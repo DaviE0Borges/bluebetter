@@ -24,6 +24,13 @@ KSPROPSETID_BtAudio
 KSPROPERTY_BTAUDIO
 KSPROPERTY_TYPE_GET
 
+// Limpeza: registro PnP de dispositivos ausentes
+CM_Locate_DevNode
+CM_Get_DevNode_Property
+DEVPROPTYPE
+DEVPKEY_Device_FriendlyName
+DEVPKEY_Device_LastArrivalDate
+
 // Rádio Bluetooth: derrubar a conexão de um dispositivo sem desparear
 BluetoothFindFirstRadio
 BluetoothFindNextRadio

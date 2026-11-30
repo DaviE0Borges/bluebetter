@@ -10,8 +10,12 @@ internal sealed record BatterySettings(IReadOnlyList<string> PnpProperties);
 /// <summary>Identidade da IPolicyConfig e posição de SetDefaultEndpoint na vtable (contando IUnknown).</summary>
 internal sealed record PolicyConfigSettings(Guid ClassId, Guid InterfaceId, int SetDefaultEndpointSlot);
 
+/// <param name="StaleAfterDays">Sem uso há mais dias que isso, vira candidato.</param>
+/// <param name="LastConnectedProperty">Última conexão Bluetooth; propriedade ausente do metadado do CsWin32.</param>
+internal sealed record CleanupSettings(int StaleAfterDays, string LastConnectedProperty);
+
 /// <summary>Valores do Windows que o metadado do CsWin32 não fornece; por isso ficam em configuração.</summary>
-internal sealed record SpikeSettings(BluetoothSettings Bluetooth, BatterySettings Battery, PolicyConfigSettings PolicyConfig)
+internal sealed record SpikeSettings(BluetoothSettings Bluetooth, BatterySettings Battery, PolicyConfigSettings PolicyConfig, CleanupSettings Cleanup)
 {
     private const string FileName = "spike.settings.json";
 

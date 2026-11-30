@@ -2,6 +2,7 @@ using Spike.Cli;
 using Spike.Cli.Audio;
 using Spike.Cli.Battery;
 using Spike.Cli.Bluetooth;
+using Spike.Cli.Cleanup;
 
 const string Usage = """
     uso: spike <comando>
@@ -13,11 +14,13 @@ const string Usage = """
       battery                         mostra a bateria dos dispositivos pareados
       audio list                      lista saídas e microfones ativos e quais são os padrões
       audio set <nome|id>             define a saída ou o microfone padrão
+      cleanup list                    lista dispositivos antigos; não remove nada
 
     <nome|endereço>: parte do nome (ex.: "jbl") ou o endereço (ex.: AA:BB:CC:DD:EE:FF ou AABBCCDDEEFF)
 
     opções:
       --timeout <segundos>   quanto esperar o novo estado em connect/disconnect (padrão: 30)
+      --days <dias>          em cleanup list, dias sem uso para virar candidato
       --role <papel>         em audio set, muda só o uso geral (inclui multimídia) ou só chamadas
     """;
 
@@ -48,6 +51,8 @@ try
         ["audio", "list"] => AudioCommands.List(),
         ["audio", "set", var query] => await AudioCommands.SetAsync(
             query, options.Role, (await SpikeSettings.LoadAsync(cts.Token)).PolicyConfig, cts.Token),
+        ["cleanup", "list"] => await CleanupCommand.ListAsync(
+            (await SpikeSettings.LoadAsync(cts.Token)).Cleanup, options.Days, cts.Token),
         _ => PrintUsage(),
     };
 }
