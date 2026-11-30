@@ -11,11 +11,14 @@ const string Usage = """
       bt connect <nome|endereço>      conecta um dispositivo de áudio pareado (sem parear de novo)
       bt disconnect <nome|endereço>   desconecta um dispositivo de áudio SEM esquecer o pareamento
       battery                         mostra a bateria dos dispositivos pareados
+      audio list                      lista saídas e microfones ativos e quais são os padrões
+      audio set <nome|id>             define a saída ou o microfone padrão
 
     <nome|endereço>: parte do nome (ex.: "jbl") ou o endereço (ex.: AA:BB:CC:DD:EE:FF ou AABBCCDDEEFF)
 
     opções:
       --timeout <segundos>   quanto esperar o novo estado em connect/disconnect (padrão: 30)
+      --role <papel>         em audio set, muda só o uso geral (inclui multimídia) ou só chamadas
     """;
 
 if (!CliOptions.TryParse(args, out var options, out var optionsError))
@@ -42,6 +45,9 @@ try
         ["bt", "connect", var query] => await BluetoothAudioCommandAsync(query, BluetoothAudioAction.Connect, statusTimeout, cts.Token),
         ["bt", "disconnect", var query] => await BluetoothAudioCommandAsync(query, BluetoothAudioAction.Disconnect, statusTimeout, cts.Token),
         ["battery"] => await BatteryAsync(cts.Token),
+        ["audio", "list"] => AudioCommands.List(),
+        ["audio", "set", var query] => await AudioCommands.SetAsync(
+            query, options.Role, (await SpikeSettings.LoadAsync(cts.Token)).PolicyConfig, cts.Token),
         _ => PrintUsage(),
     };
 }

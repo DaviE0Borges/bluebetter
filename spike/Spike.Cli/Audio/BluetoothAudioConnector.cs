@@ -53,7 +53,7 @@ internal static class BluetoothAudioConnector
         {
             endpoints.Item(i, out var endpoint);
             endpoint.OpenPropertyStore(STGM.STGM_READ, out var properties);
-            if (ReadGuid(properties, containerIdKey) == containerId)
+            if (PropertyReader.ReadGuid(properties, containerIdKey) == containerId)
             {
                 return true;
             }
@@ -85,12 +85,12 @@ internal static class BluetoothAudioConnector
         {
             endpoints.Item(i, out var endpoint);
             endpoint.OpenPropertyStore(STGM.STGM_READ, out var properties);
-            if (ReadGuid(properties, containerIdKey) != containerId)
+            if (PropertyReader.ReadGuid(properties, containerIdKey) != containerId)
             {
                 continue;
             }
 
-            var endpointName = ReadString(properties, friendlyNameKey) ?? "(sem nome)";
+            var endpointName = PropertyReader.ReadString(properties, friendlyNameKey) ?? "(sem nome)";
 
             endpoint.Activate(typeof(IDeviceTopology).GUID, CLSCTX.CLSCTX_ALL, null, out var topologyObject);
             var topology = (IDeviceTopology)topologyObject;
@@ -138,44 +138,6 @@ internal static class BluetoothAudioConnector
         finally
         {
             PInvoke.CoTaskMemFree(value.Value);
-        }
-    }
-
-    private static unsafe Guid? ReadGuid(IPropertyStore store, PROPERTYKEY key)
-    {
-        store.GetValue(&key, out var value);
-        try
-        {
-            return value.vt == VARENUM.VT_CLSID && value.puuid is not null ? *value.puuid : null;
-        }
-        finally
-        {
-            _ = PInvoke.PropVariantClear(ref value);
-        }
-    }
-
-    private static unsafe string? ReadString(IPropertyStore store, PROPERTYKEY key)
-    {
-        store.GetValue(&key, out var value);
-        try
-        {
-            if (value.vt == VARENUM.VT_EMPTY || PInvoke.PropVariantToStringAlloc(value, out var text).Failed)
-            {
-                return null;
-            }
-
-            try
-            {
-                return text.ToString();
-            }
-            finally
-            {
-                PInvoke.CoTaskMemFree(text.Value);
-            }
-        }
-        finally
-        {
-            _ = PInvoke.PropVariantClear(ref value);
         }
     }
 }

@@ -13,6 +13,10 @@ DEVPKEY_Device_ContainerId
 PropVariantToStringAlloc
 PropVariantClear
 CoTaskMemFree
+ERole
+EDataFlow
+WIN32_ERROR
+HRESULT_FROM_WIN32
 
 // Kernel Streaming: comando de conectar/desconectar do driver de áudio Bluetooth
 IKsControl
