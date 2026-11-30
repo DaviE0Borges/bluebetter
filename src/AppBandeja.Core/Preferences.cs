@@ -22,7 +22,7 @@ public sealed partial record Preferences(
     bool StartWithSystem)
 {
     public static readonly Preferences Default =
-        new(ThemeMode.Dark, "#ff7a1a", "#6cb6ff", 22, true, 20, false, false);
+        new(ThemeMode.Dark, "#4f7fb8", "#d9825f", 22, true, 20, false, false);
 
     [JsonIgnore]
     public bool IsValid =>

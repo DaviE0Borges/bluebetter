@@ -62,8 +62,8 @@ export type FailureReason = z.infer<typeof failureReasonSchema>
 
 export const DEFAULT_PREFERENCES: Preferences = {
   theme: 'dark',
-  accentColor: '#ff7a1a',
-  callsColor: '#6cb6ff',
+  accentColor: '#4f7fb8',
+  callsColor: '#d9825f',
   cornerRadius: 22,
   showPercent: true,
   lowBatteryPercent: 20,

@@ -7,15 +7,19 @@ namespace AppBandeja.Tray;
 internal sealed record Theme(Color Chassis, Color Raised, Color Ink, Color Quiet, Color Good, Color Medium, Color Low, Color Accent)
 {
     private const int GoodBatteryPercent = 50;
+    private const string AzulejoLight = "#4f7fb8";
+    private const string AzulejoDark = "#8fc1d9";
 
     public static Theme From(Preferences preferences)
     {
         var isLight = preferences.Theme == ThemeMode.Light
             || (preferences.Theme == ThemeMode.System && IsSystemLight());
-        var accent = ColorTranslator.FromHtml(preferences.AccentColor);
+
+        // O azul do azulejo é um par, um tom para cada tema; ver tone() em theme.tsx.
+        var accent = Hex(!isLight && preferences.AccentColor == AzulejoLight ? AzulejoDark : preferences.AccentColor);
         return isLight
-            ? new Theme(Hex("#f6f4f1"), Hex("#e3dfd9"), Hex("#1d1e23"), Hex("#5a5c66"), Hex("#17803d"), Hex("#a86400"), Hex("#d02828"), accent)
-            : new Theme(Hex("#17181c"), Hex("#2b2e37"), Hex("#f4f1ec"), Hex("#a9abb5"), Hex("#3ddc84"), Hex("#ffc233"), Hex("#ff5a5a"), accent);
+            ? new Theme(Hex("#f6f1e6"), Hex("#d8cdb6"), Hex("#16294a"), Hex("#4d5a70"), Hex("#14662f"), Hex("#9a5c00"), Hex("#c92626"), accent)
+            : new Theme(Hex("#13233a"), Hex("#2a4364"), Hex("#eef4f7"), Hex("#a9bccd"), Hex("#3ddc84"), Hex("#ffc233"), Hex("#ff6b66"), accent);
     }
 
     public Color ForBattery(int percent, int lowBatteryPercent) =>

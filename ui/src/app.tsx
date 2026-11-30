@@ -4,6 +4,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { BluetoothTab } from './bluetooth-tab'
 import type { AudioFlow, Bridge } from './bridge'
 import { Devices } from './devices'
+import { Logo } from './logo'
 import { Patchbay } from './patchbay'
 import { PreferencesTab } from './preferences-tab'
 import { ThemeStyle } from './theme'
@@ -55,20 +56,23 @@ const Panel = () => {
       <ThemeStyle preferences={preferences} />
       <main className="panel">
         <h1 className="visually-hidden">Dispositivos</h1>
-        <div className="tabs" role="tablist">
-          {TABS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls="tab-panel"
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="top">
+          <Logo />
+          <div className="tabs" role="tablist">
+            {TABS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls="tab-panel"
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         <div role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`}>
           {tab === 'home' && <HomeTab />}

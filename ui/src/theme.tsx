@@ -1,8 +1,14 @@
 import type { Preferences, ThemeMode } from './bridge'
 
-const BACKGROUND = { dark: '#22242b', light: '#e9e5df' } as const
+type Theme = 'dark' | 'light'
+
+// --face de panel.css: o fundo mais difícil em que estas cores aparecem como texto.
+const BACKGROUND: Record<Theme, string> = { dark: '#1c314e', light: '#ebe3d2' }
+const LOGO_TILE: Record<Theme, string> = { dark: '#1a2f4b', light: '#f3ede0' }
+const AZULEJO: Record<Theme, string> = { light: '#4f7fb8', dark: '#8fc1d9' }
 const MIX_TOWARD = { dark: '#ffffff', light: '#000000' } as const
 const MIN_TEXT_CONTRAST = 4.5
+const MIN_GRAPHIC_CONTRAST = 3
 const MIX_STEP = 0.05
 
 const COLOR_SCHEMES: Record<ThemeMode, string> = { dark: 'dark', light: 'light', system: 'light dark' }
@@ -28,24 +34,36 @@ const mix = (from: string, to: string, amount: number) => {
   return `#${mixed.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
 }
 
-/** Aproxima a cor escolhida do branco ou do preto só até o texto ficar legível no tema. */
-export const readable = (color: string, theme: 'dark' | 'light') => {
+const adjust = (color: string, theme: Theme, background: string, minimum: number) => {
   let result = color
-  for (let amount = MIX_STEP; contrast(result, BACKGROUND[theme]) < MIN_TEXT_CONTRAST && amount <= 1; amount += MIX_STEP) {
+  for (let amount = MIX_STEP; contrast(result, background) < minimum && amount <= 1; amount += MIX_STEP) {
     result = mix(color, MIX_TOWARD[theme], amount)
   }
   return result
 }
 
-const textColor = (color: string) => `light-dark(${readable(color, 'light')}, ${readable(color, 'dark')})`
+/** O azul do azulejo é um par, um tom para cada tema. As outras cores valem para os dois. */
+export const tone = (color: string, theme: Theme) =>
+  color === AZULEJO.light ? AZULEJO[theme] : color
+
+/** Aproxima a cor escolhida do branco ou do preto só até o texto ficar legível no tema. */
+export const readable = (color: string, theme: Theme) =>
+  adjust(tone(color, theme), theme, BACKGROUND[theme], MIN_TEXT_CONTRAST)
+
+export const logoWave = (accent: string, theme: Theme) =>
+  adjust(tone(accent, theme), theme, LOGO_TILE[theme], MIN_GRAPHIC_CONTRAST)
+
+const forBoth = (color: string, pick: (color: string, theme: Theme) => string) =>
+  `light-dark(${pick(color, 'light')}, ${pick(color, 'dark')})`
 
 /** As cores chegam validadas como #rrggbb por panelSchema, então não há como injetar CSS por elas. */
 export const ThemeStyle = ({ preferences }: { preferences: Preferences }) => (
   <style>{`:root {
     color-scheme: ${COLOR_SCHEMES[preferences.theme]};
-    --outline: ${preferences.accentColor};
-    --general: ${textColor(preferences.accentColor)};
-    --communications: ${textColor(preferences.callsColor)};
+    --outline: ${forBoth(preferences.accentColor, tone)};
+    --logo-wave: ${forBoth(preferences.accentColor, logoWave)};
+    --general: ${forBoth(preferences.accentColor, readable)};
+    --communications: ${forBoth(preferences.callsColor, readable)};
     --corner: ${preferences.cornerRadius}px;
   }`}</style>
 )

@@ -1,19 +1,22 @@
 /* Mesmas cores de src/AppBandeja.Tray/Theme.cs. As escolhidas pelo usuário vêm de theme.tsx. */
 :root {
-  --chassis: light-dark(#f6f4f1, #17181c);
-  --face: light-dark(#e9e5df, #22242b);
-  --raised: light-dark(#d9d4cc, #2b2e37);
-  --groove: light-dark(#ffffff, #0f1013);
-  --ink: light-dark(#1d1e23, #f4f1ec);
-  --ink-quiet: light-dark(#5a5c66, #a9abb5);
-  --edge: light-dark(#7b7d88, #747784);
-  --alert: light-dark(#b81f1f, #ff6b6b);
-  --battery-good: light-dark(#17803d, #3ddc84);
-  --battery-medium: light-dark(#a86400, #ffc233);
-  --battery-low: light-dark(#d02828, #ff5a5a);
-  --outline: #ff7a1a;
-  --general: #ff7a1a;
-  --communications: #6cb6ff;
+  --chassis: light-dark(#f6f1e6, #13233a);
+  --face: light-dark(#ebe3d2, #1c314e);
+  --raised: light-dark(#d8cdb6, #2a4364);
+  --groove: light-dark(#fffdf8, #0c1828);
+  --ink: light-dark(#16294a, #eef4f7);
+  --ink-quiet: light-dark(#4d5a70, #a9bccd);
+  --edge: light-dark(#76828f, #7690ab);
+  --alert: light-dark(#a82020, #ff8f8a);
+  --battery-good: light-dark(#14662f, #3ddc84);
+  --battery-medium: light-dark(#9a5c00, #ffc233);
+  --battery-low: light-dark(#c92626, #ff6b66);
+  --logo-tile: light-dark(#f3ede0, #1a2f4b);
+  --logo-letter: light-dark(#1f3f77, #eef4f7);
+  --logo-wave: light-dark(#4f7fb8, #8fc1d9);
+  --outline: light-dark(#4f7fb8, #8fc1d9);
+  --general: light-dark(#1f3f77, #8fc1d9);
+  --communications: light-dark(#8f4a2a, #e0936b);
   --corner: 22px;
 
   scrollbar-color: var(--edge) transparent;
@@ -215,10 +218,45 @@ fieldset {
   color: var(--alert);
 }
 
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.logo {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logo-tile {
+  fill: var(--logo-tile);
+}
+
+.logo-letter {
+  stroke: var(--logo-letter);
+  stroke-width: 6.8;
+}
+
+.logo-wave {
+  stroke: var(--logo-wave);
+  stroke-width: 5.6;
+}
+
+.logo-echo {
+  stroke-width: 4.8;
+  opacity: 0.35;
+}
+
 .tabs {
   display: flex;
-  gap: 4px;
-  margin: 0 -4px 10px;
+  flex: 1;
+  gap: 2px;
 }
 
 .tabs button {

@@ -9,14 +9,14 @@ const THEMES: readonly { theme: ThemeMode; label: string }[] = [
 ]
 
 const SWATCHES: readonly { color: string; name: string }[] = [
+  { color: '#4f7fb8', name: 'Azulejo' },
+  { color: '#d9825f', name: 'Terracota' },
   { color: '#ff7a1a', name: 'Laranja' },
   { color: '#ffc233', name: 'Amarelo' },
   { color: '#3ddc84', name: 'Verde' },
-  { color: '#2dd4d4', name: 'Turquesa' },
   { color: '#6cb6ff', name: 'Azul' },
   { color: '#a98bff', name: 'Violeta' },
   { color: '#ff6fae', name: 'Rosa' },
-  { color: '#ff5a5a', name: 'Vermelho' },
 ]
 
 type ColorFieldProps = { label: string; color: string; onPick: (color: string) => void }
@@ -63,7 +63,7 @@ const ColorField = ({ label, color, onPick }: ColorFieldProps) => {
           onBlur={() => setDraft(null)}
         />
       </div>
-      {isInvalid && <p className="empty">Use o formato #rrggbb, como #ff7a1a.</p>}
+      {isInvalid && <p className="empty">Use o formato #rrggbb, como #4f7fb8.</p>}
     </fieldset>
   )
 }

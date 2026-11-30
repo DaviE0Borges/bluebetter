@@ -47,8 +47,16 @@ describe('personalizar', () => {
     const { user, container } = await openTab('Personalizar')
     await user.click(screen.getByRole('radio', { name: 'Cor principal: Violeta' }))
 
-    await waitFor(() => expect(container.querySelector('style')?.textContent).toContain('--outline: #a98bff'))
-    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Cor das chamadas: Azul' }).checked).toBe(true)
+    await waitFor(() => expect(container.querySelector('style')?.textContent).toContain('--outline: light-dark(#a98bff, #a98bff)'))
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Cor das chamadas: Terracota' }).checked).toBe(true)
+  })
+
+  it('muda as ondas da logo junto com a cor principal', async () => {
+    const { user, container } = await openTab('Personalizar')
+    const wave = () => /--logo-wave: ([^;]+)/.exec(container.querySelector('style')?.textContent ?? '')?.[1]
+    expect(wave()).toBe('light-dark(#4f7fb8, #8fc1d9)')
+    await user.click(screen.getByRole('radio', { name: 'Cor principal: Violeta' }))
+    await waitFor(() => expect(wave()).toContain('#a98bff)'))
   })
 
   it('só salva código de cor completo', async () => {
@@ -91,8 +99,8 @@ describe('personalizar', () => {
   })
 
   it.each(['#ffffff', '#000000', '#ff7a1a', '#ffc233', '#0000ff'])('mantém texto legível com %s', (color) => {
-    expect(contrast(readable(color, 'dark'), '#22242b')).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(readable(color, 'light'), '#e9e5df')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(readable(color, 'dark'), '#1c314e')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(readable(color, 'light'), '#ebe3d2')).toBeGreaterThanOrEqual(4.5)
   })
 })
 
