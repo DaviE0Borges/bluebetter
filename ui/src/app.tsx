@@ -2,7 +2,7 @@ import { type QueryClient, QueryClientProvider, QueryErrorResetBoundary } from '
 import { Suspense, useState } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import type { AudioFlow, Bridge } from './bridge'
-import { DeviceStrip } from './device-strip'
+import { Devices } from './devices'
 import { Patchbay } from './patchbay'
 import { BridgeContext, useBridge, usePanel } from './use-panel'
 
@@ -19,7 +19,7 @@ const Panel = () => {
   return (
     <main className="panel">
       <h1 className="visually-hidden">Dispositivos</h1>
-      <DeviceStrip devices={wireless} />
+      <Devices devices={wireless} />
 
       <fieldset className="flows">
         <legend className="visually-hidden">Tipo de dispositivo de áudio</legend>

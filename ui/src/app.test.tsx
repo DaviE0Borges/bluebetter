@@ -59,30 +59,29 @@ describe('troca de áudio', () => {
 })
 
 describe('aparelhos', () => {
-  it('expande, desconecta e atualiza o estado', async () => {
+  it('desconecta e atualiza o estado', async () => {
     const user = await renderWith()
-    await user.click(screen.getByRole('button', { name: /W800BT\. Conectado/ }))
-    await user.click(screen.getByRole('button', { name: 'Desconectar' }))
+    await user.click(screen.getByRole('button', { name: 'Desconectar EDIFIER W800BT' }))
 
-    expect(await screen.findByRole('button', { name: 'Conectar' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Conectar EDIFIER W800BT' })).toBeTruthy()
   })
 
   it('avisa quando a bateria é antiga', async () => {
     await renderWith()
-    expect(screen.getByRole('button', { name: /G3PRO.*Última bateria conhecida: 100%/ })).toBeTruthy()
+    expect(screen.getByText('Última bateria conhecida: 100%')).toBeTruthy()
+    expect(screen.getByText('Bateria em 60%')).toBeTruthy()
   })
 
-  it('não oferece conexão para o que só conecta sozinho', async () => {
-    const user = await renderWith()
-    await user.click(screen.getByRole('button', { name: /G3PRO/ }))
-    expect(screen.queryByRole('button', { name: 'Conectar' })).toBeNull()
+  it('recolhe o que só conecta sozinho e não oferece conexão', async () => {
+    await renderWith()
+    expect(screen.getByText('Outros pareados (2)').closest('details')?.open).toBe(false)
+    expect(screen.queryByRole('button', { name: /G3PRO/, hidden: true })).toBeNull()
   })
 
   it('explica a falha ao conectar', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const user = await renderWith({ setConnected: fail })
-    await user.click(screen.getByRole('button', { name: /JBL/ }))
-    await user.click(screen.getByRole('button', { name: 'Conectar' }))
+    await user.click(screen.getByRole('button', { name: 'Conectar JBL Flip 4' }))
 
     expect((await screen.findByRole('alert')).textContent).toContain('não respondeu')
   })

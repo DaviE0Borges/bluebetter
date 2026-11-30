@@ -10,7 +10,7 @@ const USAGE_LABELS: Record<AudioFlow, Record<AudioUsage, string>> = {
 }
 
 // A geometria vive aqui e vai pro CSS por variáveis, para cabo e tomada nunca se desalinharem.
-const ROW_HEIGHT = 56
+const ROW_HEIGHT = 54
 const JACK_OFFSET = { general: -13, communications: 13 } as const
 const PLUG_X = 62
 const JACK_X = 132

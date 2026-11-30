@@ -33,7 +33,7 @@ internal static class Program
             ApplicationConfiguration.Initialize();
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (_, e) => ReportFatal(e.Exception);
-            Run(Path.Combine(folder, "webview"));
+            Run(folder);
         }
         catch (Exception exception)
         {
@@ -45,7 +45,7 @@ internal static class Program
         }
     }
 
-    private static void Run(string webViewFolder)
+    private static void Run(string folder)
     {
         var settings = WindowsSettings.Load();
         using var audio = new WindowsAudio(settings);
@@ -56,9 +56,18 @@ internal static class Program
             audio, wireless, control,
             (exception, request) => Log.Error(exception, "Falha em {Request}", request.GetType().Name));
 
-        using var panel = new PanelWindow(bridge, webViewFolder);
-        using var tray = new TrayIcon(panel);
-        audio.Changed += (_, _) => panel.NotifyChanged();
+        using var panel = new PanelWindow(bridge, Path.Combine(folder, "webview"));
+        using var monitor = new DeviceMonitor(wireless);
+        using var strip = new TaskbarStrip(monitor, panel);
+
+        monitor.Changed += (_, _) => panel.NotifyChanged();
+        panel.ConnectionChanged += async (_, _) => await monitor.RefreshAsync();
+        audio.Changed += (_, _) =>
+        {
+            panel.NotifyChanged();
+            strip.BeginInvoke(async () => await monitor.RefreshAsync());
+        };
+        strip.BeginInvoke(async () => await monitor.RefreshAsync());
 
         Log.Information("Iniciado");
         Application.Run();

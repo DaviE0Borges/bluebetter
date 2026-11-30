@@ -3,23 +3,35 @@ using AppBandeja.Core;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Serilog;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Dwm;
 
 namespace AppBandeja.Tray;
 
-/// <summary>Janela sem borda junto à bandeja; some quando perde o foco.</summary>
+/// <summary>Painel que sobe acima da caixa da barra; some quando perde o foco.</summary>
 internal sealed class PanelWindow : Form
 {
     // .example é reservado: nunca aponta para um site real.
     private const string Origin = "https://painel.example";
-    private static readonly Size PanelSize = new(400, 580);
+    private static readonly Size PanelSize = new(420, 640);
     private const int Margin96 = 12;
+
+    // Igual ao raio do contorno em ui/src/panel.css.
+    private const int CornerRadius = 22;
+    private const int RiseDistance = 28;
+    private const int RiseMs = 160;
+    private const int FrameMs = 10;
     private static readonly TimeSpan ReopenGuard = TimeSpan.FromMilliseconds(250);
 
     private readonly Bridge _bridge;
     private readonly string _webViewFolder;
     private readonly WebView2 _view = new() { Dock = DockStyle.Fill };
     private readonly CancellationTokenSource _closing = new();
+    private readonly System.Windows.Forms.Timer _rise = new() { Interval = FrameMs };
     private long _hiddenAt;
+    private long _riseStartedAt;
+    private int _restingTop;
     private bool _isReady;
 
     public PanelWindow(Bridge bridge, string webViewFolder)
@@ -30,36 +42,57 @@ internal sealed class PanelWindow : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
         TopMost = true;
-        BackColor = Color.FromArgb(0x17, 0x36, 0x3D);
+        BackColor = Theme.Graphite;
+        _view.DefaultBackgroundColor = Theme.Graphite;
         Text = "Dispositivos";
         Controls.Add(_view);
 
         // Cria o handle já, para receber avisos e carregar o painel antes do primeiro clique.
-        _ = Handle;
+        UseOwnCorners();
+        _rise.Tick += (_, _) => Rise();
         BeginInvoke(async () => await StartViewAsync());
     }
 
-    public void Toggle()
+    /// <summary>Um aparelho foi conectado ou desconectado pelo painel.</summary>
+    public event EventHandler? ConnectionChanged;
+
+    public void Toggle(Rectangle anchor)
     {
-        // Clicar no ícone tira o foco e esconde a janela antes deste evento; sem isto ela reabriria.
-        var justHidden = Environment.TickCount64 - _hiddenAt < ReopenGuard.TotalMilliseconds;
-        if (!Visible && !justHidden)
+        if (Visible)
         {
-            Open();
+            HidePanel();
+            return;
+        }
+
+        // Se o clique tirou o foco do painel, ele acabou de sumir; sem isto reabriria.
+        if (Environment.TickCount64 - _hiddenAt >= ReopenGuard.TotalMilliseconds)
+        {
+            Open(anchor);
         }
     }
 
-    public void Open()
+    public void Open(Rectangle anchor)
     {
-        var area = Screen.PrimaryScreen!.WorkingArea;
+        var area = Screen.FromRectangle(anchor).WorkingArea;
         var gap = LogicalToDeviceUnits(Margin96);
         var size = LogicalToDeviceUnits(PanelSize);
         size.Height = Math.Min(size.Height, area.Height - (2 * gap));
-        Bounds = new Rectangle(area.Right - size.Width - gap, area.Bottom - size.Height - gap, size.Width, size.Height);
+
+        var left = Math.Clamp(anchor.Right - size.Width, area.Left + gap, area.Right - size.Width - gap);
+        _restingTop = area.Bottom - size.Height - gap;
+        var isAnimated = SystemInformation.IsMenuAnimationEnabled;
+        Bounds = new Rectangle(
+            left, _restingTop + (isAnimated ? LogicalToDeviceUnits(RiseDistance) : 0), size.Width, size.Height);
         Show();
         Activate();
         _view.Focus();
+
+        // A WebView foca o primeiro botão, que é Desconectar: um Espaço sem querer derrubaria o aparelho.
+        BeginInvoke(() => _view.CoreWebView2?.ExecuteScriptAsync("document.activeElement?.blur()"));
         NotifyChanged();
+
+        _riseStartedAt = Environment.TickCount64;
+        _rise.Enabled = isAnimated;
     }
 
     /// <summary>Pode ser chamado de qualquer thread.</summary>
@@ -68,6 +101,28 @@ internal sealed class PanelWindow : Form
         if (IsHandleCreated && !IsDisposed)
         {
             BeginInvoke(() => Post(new DevicesChanged()));
+        }
+    }
+
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (!IsHandleCreated)
+        {
+            return;
+        }
+
+        var diameter = LogicalToDeviceUnits(2 * CornerRadius);
+        var outline = PInvoke.CreateRoundRectRgn(0, 0, Width + 1, Height + 1, diameter, diameter);
+        try
+        {
+            var previous = Region;
+            Region = Region.FromHrgn(outline);
+            previous?.Dispose();
+        }
+        finally
+        {
+            PInvoke.DeleteObject(outline);
         }
     }
 
@@ -94,14 +149,32 @@ internal sealed class PanelWindow : Form
         {
             _closing.Cancel();
             _closing.Dispose();
+            _rise.Dispose();
             _view.Dispose();
         }
 
         base.Dispose(disposing);
     }
 
+    /// <summary>O arredondamento do Windows 11 para em 8 px; desligado para valer o recorte desta janela.</summary>
+    private unsafe void UseOwnCorners()
+    {
+        var corner = DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_DONOTROUND;
+        _ = PInvoke.DwmSetWindowAttribute(
+            (HWND)Handle, DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(DWM_WINDOW_CORNER_PREFERENCE));
+    }
+
+    private void Rise()
+    {
+        var progress = Math.Min(1.0, (Environment.TickCount64 - _riseStartedAt) / (double)RiseMs);
+        var remaining = Math.Pow(1 - progress, 3);
+        Top = _restingTop + (int)(LogicalToDeviceUnits(RiseDistance) * remaining);
+        _rise.Enabled = progress < 1;
+    }
+
     private void HidePanel()
     {
+        _rise.Stop();
         _hiddenAt = Environment.TickCount64;
         Hide();
     }
@@ -159,6 +232,7 @@ internal sealed class PanelWindow : Form
             if (request is SetConnected)
             {
                 NotifyChanged();
+                ConnectionChanged?.Invoke(this, EventArgs.Empty);
             }
         }
         catch (OperationCanceledException)
