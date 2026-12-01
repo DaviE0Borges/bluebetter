@@ -8,7 +8,7 @@ version=$1 source=$2 output=$3
 
 work=$(mktemp -d)
 mkdir "$work/bluebetter-$version"
-tar -C "$source" --exclude=bin --exclude=obj --exclude=node_modules --exclude=artifacts --exclude=dist --exclude=.git --exclude=.vs -cf - . \
+tar -C "$source" --exclude=bin --exclude=obj --exclude=node_modules --exclude=artifacts --exclude=dist --exclude=.git --exclude=.vs --exclude=.signing-key -cf - . \
   | tar -C "$work/bluebetter-$version" -xf -
 tar -C "$work" -czf "$work/bluebetter-$version.tar.gz" "bluebetter-$version"
 sed "s/^pkgver=.*/pkgver=$version/" "$source/packaging/arch/PKGBUILD" > "$work/PKGBUILD"
