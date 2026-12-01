@@ -18,6 +18,8 @@
   --general: light-dark(#1f3f77, #8fc1d9);
   --communications: light-dark(#8f4a2a, #e0936b);
   --corner: 22px;
+  --spring: cubic-bezier(0.3, 1.3, 0.6, 1);
+  --settle: cubic-bezier(0.2, 0.9, 0.2, 1);
 
   scrollbar-color: var(--edge) transparent;
   scrollbar-width: thin;
@@ -166,19 +168,73 @@ fieldset {
   grid-column: 2 / -1;
 }
 
-.devices details {
+.others {
   margin-top: 4px;
 }
 
-.devices summary {
+.others-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 0;
+  border: 0;
+  background: none;
   color: var(--ink-quiet);
   font-size: 13px;
   cursor: pointer;
 }
 
-.devices summary:hover {
+.others-toggle:hover {
   color: var(--ink);
+}
+
+.chevron {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 320ms var(--spring);
+}
+
+.others[data-open='true'] .chevron {
+  rotate: 90deg;
+}
+
+/* A row from 0fr to 1fr opens to the height of its content, whatever that is. */
+.others-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 260ms var(--settle),
+    visibility 260ms;
+}
+
+.others[data-open='true'] .others-fold {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+.others-content {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  scale: 0.97;
+  translate: 0 -8px;
+  transform-origin: top;
+  transition:
+    opacity 180ms,
+    scale 320ms var(--spring),
+    translate 320ms var(--spring);
+}
+
+.others[data-open='true'] .others-content {
+  opacity: 1;
+  scale: 1;
+  translate: 0;
 }
 
 .devices .empty {
@@ -550,7 +606,7 @@ h2 {
   stroke: var(--cable);
   stroke-width: 4;
   stroke-linecap: round;
-  transition: d 260ms cubic-bezier(0.3, 1.3, 0.6, 1);
+  transition: d 260ms var(--spring);
 }
 
 .row {
@@ -645,7 +701,10 @@ h2 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cable {
+  .cable,
+  .chevron,
+  .others-fold,
+  .others-content {
     transition: none;
   }
 }

@@ -74,9 +74,20 @@ describe('devices', () => {
   })
 
   it('tucks away devices that only connect on their own, with no connect button', async () => {
-    await renderWith()
-    expect(screen.getByText('Other paired devices (2)').closest('details')?.open).toBe(false)
+    const user = await renderWith()
+    const toggle = screen.getByRole('button', { name: 'Other paired devices (2)' })
+    const content = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(content?.hasAttribute('inert')).toBe(true)
     expect(screen.queryByRole('button', { name: /Swift/, hidden: true })).toBeNull()
+
+    await user.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(content?.hasAttribute('inert')).toBe(false)
+
+    await user.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(content?.hasAttribute('inert')).toBe(true)
   })
 
   it('explains a failed connection', async () => {

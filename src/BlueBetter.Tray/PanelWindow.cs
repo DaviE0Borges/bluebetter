@@ -17,8 +17,14 @@ internal sealed class PanelWindow : Form
     private static readonly Size PanelSize = new(420, 700);
     private const int Margin96 = 12;
 
-    private const int RiseDistance = 28;
-    private const int RiseMs = 160;
+    private const int RiseDistance = 40;
+    private const int RiseMs = 340;
+    private const int FadeInMs = 140;
+    private const int SinkDistance = 16;
+    private const int SinkMs = 130;
+
+    // How far the spring goes past its resting place before settling.
+    private const double Overshoot = 1.1;
     private const int FrameMs = 10;
     private static readonly TimeSpan ReopenGuard = TimeSpan.FromMilliseconds(250);
 
@@ -26,9 +32,12 @@ internal sealed class PanelWindow : Form
     private readonly string _webViewFolder;
     private readonly WebView2 _view = new() { Dock = DockStyle.Fill };
     private readonly CancellationTokenSource _closing = new();
-    private readonly System.Windows.Forms.Timer _rise = new() { Interval = FrameMs };
+    private readonly System.Windows.Forms.Timer _motion = new() { Interval = FrameMs };
     private long _hiddenAt;
-    private long _riseStartedAt;
+    private long _motionStartedAt;
+    private int _motionStartTop;
+    private double _motionStartOpacity;
+    private bool _isClosing;
     private int _restingTop;
     private int _cornerRadius;
     private bool _isReady;
@@ -47,7 +56,7 @@ internal sealed class PanelWindow : Form
         // Creates the handle now, to receive notifications and load the panel before the first click.
         UseOwnCorners();
         Apply(preferences);
-        _rise.Tick += (_, _) => Rise();
+        _motion.Tick += (_, _) => Animate();
         BeginInvoke(async () => await StartViewAsync());
     }
 
@@ -67,7 +76,7 @@ internal sealed class PanelWindow : Form
 
     public void Toggle(Rectangle anchor)
     {
-        if (Visible)
+        if (Visible && !_isClosing)
         {
             HidePanel();
             return;
@@ -90,8 +99,17 @@ internal sealed class PanelWindow : Form
         var left = Math.Clamp(anchor.Right - size.Width, area.Left + gap, area.Right - size.Width - gap);
         _restingTop = area.Bottom - size.Height - gap;
         var isAnimated = SystemInformation.IsMenuAnimationEnabled;
-        Bounds = new Rectangle(
-            left, _restingTop + (isAnimated ? LogicalToDeviceUnits(RiseDistance) : 0), size.Width, size.Height);
+
+        // Reopened while closing: it turns around from where it is, instead of jumping.
+        var isTurningAround = Visible && _isClosing;
+        _isClosing = false;
+        if (!isTurningAround)
+        {
+            Opacity = isAnimated ? 0 : 1;
+        }
+
+        var top = isTurningAround ? Top : _restingTop + LogicalToDeviceUnits(RiseDistance);
+        Bounds = new Rectangle(left, isAnimated ? top : _restingTop, size.Width, size.Height);
         Show();
         Activate();
         _view.Focus();
@@ -100,8 +118,7 @@ internal sealed class PanelWindow : Form
         BeginInvoke(() => _view.CoreWebView2?.ExecuteScriptAsync("document.activeElement?.blur()"));
         NotifyChanged();
 
-        _riseStartedAt = Environment.TickCount64;
-        _rise.Enabled = isAnimated;
+        StartMotion(isAnimated);
     }
 
     /// <summary>Can be called from any thread.</summary>
@@ -170,7 +187,7 @@ internal sealed class PanelWindow : Form
         {
             _closing.Cancel();
             _closing.Dispose();
-            _rise.Dispose();
+            _motion.Dispose();
             _view.Dispose();
         }
 
@@ -185,20 +202,62 @@ internal sealed class PanelWindow : Form
             (HWND)Handle, DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(DWM_WINDOW_CORNER_PREFERENCE));
     }
 
-    private void Rise()
+    private void StartMotion(bool isAnimated)
     {
-        var progress = Math.Min(1.0, (Environment.TickCount64 - _riseStartedAt) / (double)RiseMs);
-        var remaining = Math.Pow(1 - progress, 3);
-        Top = _restingTop + (int)(LogicalToDeviceUnits(RiseDistance) * remaining);
-        _rise.Enabled = progress < 1;
+        _motionStartedAt = Environment.TickCount64;
+        _motionStartTop = Top;
+        _motionStartOpacity = Opacity;
+        _motion.Enabled = isAnimated;
     }
 
+    private void Animate()
+    {
+        var elapsed = (double)(Environment.TickCount64 - _motionStartedAt);
+        if (_isClosing)
+        {
+            var sunk = Math.Min(1.0, elapsed / SinkMs);
+            Top = _motionStartTop + (int)(LogicalToDeviceUnits(SinkDistance) * sunk * sunk);
+            Opacity = _motionStartOpacity * (1 - sunk);
+            if (sunk >= 1)
+            {
+                FinishClosing();
+            }
+
+            return;
+        }
+
+        var progress = Math.Min(1.0, elapsed / RiseMs);
+        var back = progress - 1;
+        var remaining = -(((Overshoot + 1) * back * back * back) + (Overshoot * back * back));
+        Top = _restingTop + (int)Math.Round((_motionStartTop - _restingTop) * remaining);
+        Opacity = Math.Min(1.0, _motionStartOpacity + (elapsed / FadeInMs));
+        _motion.Enabled = progress < 1;
+    }
+
+    /// <summary>From here on the panel counts as hidden; what remains on screen is only its exit.</summary>
     private void HidePanel()
     {
-        _rise.Stop();
+        if (_isClosing || !Visible)
+        {
+            return;
+        }
+
         _hiddenAt = Environment.TickCount64;
-        Hide();
+        _isClosing = true;
         Hidden?.Invoke(this, EventArgs.Empty);
+        var isAnimated = SystemInformation.IsMenuAnimationEnabled;
+        StartMotion(isAnimated);
+        if (!isAnimated)
+        {
+            FinishClosing();
+        }
+    }
+
+    private void FinishClosing()
+    {
+        _motion.Stop();
+        Hide();
+        _isClosing = false;
     }
 
     private async Task StartViewAsync()

@@ -1,3 +1,4 @@
+import { useId, useState } from 'react'
 import { Battery } from './battery'
 import type { WirelessDevice } from './bridge'
 import { KindIcon } from './icons'
@@ -56,6 +57,34 @@ const Rows = ({ devices }: { devices: WirelessDevice[] }) => (
   </ul>
 )
 
+const OtherDevices = ({ devices }: { devices: WirelessDevice[] }) => {
+  const [isOpen, setIsOpen] = useState(false)
+  const contentId = useId()
+
+  return (
+    <div className="others" data-open={isOpen}>
+      <button
+        type="button"
+        className="others-toggle"
+        aria-expanded={isOpen}
+        aria-controls={contentId}
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <svg className="chevron" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M4 2l4 4-4 4" />
+        </svg>
+        Other paired devices ({devices.length})
+      </button>
+      <div className="others-fold" id={contentId} inert={!isOpen}>
+        <div className="others-content">
+          <p className="empty">These connect on their own when you turn them on.</p>
+          <Rows devices={devices} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export const Devices = ({ devices }: { devices: WirelessDevice[] }) => {
   const isActionable = (device: WirelessDevice) => device.isConnected || device.canToggle
   const actionable = devices.filter(isActionable)
@@ -69,11 +98,7 @@ export const Devices = ({ devices }: { devices: WirelessDevice[] }) => {
     <section className="devices" aria-label="Devices">
       <Rows devices={actionable} />
       {selfConnecting.length > 0 && (
-        <details>
-          <summary>Other paired devices ({selfConnecting.length})</summary>
-          <p className="empty">These connect on their own when you turn them on.</p>
-          <Rows devices={selfConnecting} />
-        </details>
+        <OtherDevices devices={selfConnecting} />
       )}
     </section>
   )
