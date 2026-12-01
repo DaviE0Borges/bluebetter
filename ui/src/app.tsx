@@ -8,6 +8,7 @@ import { Logo } from './logo'
 import { Patchbay } from './patchbay'
 import { PreferencesTab } from './preferences-tab'
 import { ThemeStyle } from './theme'
+import { UpdateNotice } from './update-notice'
 import { BridgeContext, useBridge, usePanel } from './use-panel'
 
 const FLOWS: readonly { flow: AudioFlow; label: string }[] = [
@@ -48,7 +49,7 @@ type TabId = (typeof TABS)[number]['id']
 
 const Panel = () => {
   const { isDemo } = useBridge()
-  const { wireless, preferences } = usePanel()
+  const { wireless, preferences, readyVersion } = usePanel()
   const [tab, setTab] = useState<TabId>('home')
 
   return (
@@ -74,6 +75,7 @@ const Panel = () => {
             ))}
           </div>
         </div>
+        {readyVersion !== null && <UpdateNotice version={readyVersion} />}
         <div role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`}>
           {tab === 'home' && <HomeTab />}
           {tab === 'bluetooth' && <BluetoothTab devices={wireless} />}

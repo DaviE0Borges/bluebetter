@@ -39,6 +39,8 @@ export const panelSchema = z.object({
   preferences: preferencesSchema,
   /** What the platform supports, so the panel offers only what works there. */
   platform: z.object({ name: z.string(), audioUsages: z.array(audioUsage), hasTaskbarStrip: z.boolean() }),
+  /** New version waiting for a restart. */
+  readyVersion: z.string().nullable(),
 })
 
 export const discoverySchema = z.object({
@@ -94,4 +96,5 @@ export type Bridge = {
   pair: (deviceId: string) => Promise<void>
   answerPairing: (isAccepted: boolean) => Promise<void>
   unpair: (deviceId: string) => Promise<void>
+  installUpdate: () => Promise<void>
 }

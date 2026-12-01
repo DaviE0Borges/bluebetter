@@ -26,7 +26,8 @@ jobs:
         shell: pwsh
         env:
           TAG: ${{ github.ref_name }}
-        run: ./build/pack.ps1 -Version $env:TAG.Substring(1)
+          REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
+        run: ./build/pack.ps1 -Version $env:TAG.Substring(1) -Repository $env:REPOSITORY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer
@@ -45,13 +46,22 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: docker run --rm -v "$PWD:/src:ro" -v "$PWD/artifacts/linux:/out" bluebetter-arch bash /src/build/linux/package.sh "${TAG#v}" /src /out
+      - name: Test the system layer
+        run: docker run --rm -v "$PWD:/src:ro" bluebetter-arch bash /src/build/linux/run.sh
+      - name: Install and drive the package
+        run: >-
+          docker run --rm --shm-size=512m -v "$PWD:/src:ro" -v "$PWD/artifacts/linux:/out:ro" bluebetter-arch
+          bash -c 'bash /src/build/linux/package-test.sh /src /out/*.pkg.tar.zst'
+      - name: Repository
+        run: docker run --rm -v "$PWD:/src:ro" -v "$PWD/artifacts/linux:/out" bluebetter-arch bash /src/build/linux/repository.sh /out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arch-package
           path: artifacts/linux
           if-no-files-found: error
 
-  # Separate so that only this step, which runs no project code, can write to the repository.
+  # Separate so that only this job can write to the repository and see the signing key.
+  # The only project code it runs is the signing script.
   draft:
     needs: [pack, pack-linux]
     runs-on: ubuntu-latest
@@ -60,13 +70,27 @@ jobs:
       actions: read
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: build/linux/sign.sh
+          sparse-checkout-cone-mode: false
+      - name: Download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          gh run download "$RUN_ID" --name installer --dir windows
+          gh run download "$RUN_ID" --name arch-package --dir arch
+      - name: Sign the Arch repository
+        env:
+          ARCH_SIGNING_KEY: ${{ secrets.ARCH_SIGNING_KEY }}
+        run: bash build/linux/sign.sh arch
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-          RUN_ID: ${{ github.run_id }}
         run: |
-          gh run download "$RUN_ID" --name installer --dir installer
-          gh run download "$RUN_ID" --name arch-package --dir installer
-          gh release create "$TAG" installer/* --draft --verify-tag --title "$TAG" --generate-notes
+          gh release create "$TAG" windows/* arch/* --draft --verify-tag --title "$TAG" --generate-notes

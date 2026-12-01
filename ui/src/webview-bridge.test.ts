@@ -34,6 +34,7 @@ describe('contract with the app', () => {
     void bridge.pair('n')
     void bridge.answerPairing(true)
     void bridge.unpair('w')
+    void bridge.installUpdate()
     expect(sent).toEqual(requests)
   })
 })

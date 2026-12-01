@@ -6,5 +6,6 @@
   {"type":"setDiscovery","requestId":"5","isSearching":true},
   {"type":"pair","requestId":"6","deviceId":"n"},
   {"type":"answerPairing","requestId":"7","isAccepted":true},
-  {"type":"unpair","requestId":"8","deviceId":"w"}
+  {"type":"unpair","requestId":"8","deviceId":"w"},
+  {"type":"installUpdate","requestId":"9"}
 ]

@@ -12,6 +12,7 @@ namespace BlueBetter.Core;
 [JsonDerivedType(typeof(Pair), "pair")]
 [JsonDerivedType(typeof(AnswerPairing), "answerPairing")]
 [JsonDerivedType(typeof(Unpair), "unpair")]
+[JsonDerivedType(typeof(InstallUpdate), "installUpdate")]
 public abstract record BridgeRequest(string RequestId);
 
 public sealed record ReadPanel(string RequestId) : BridgeRequest(RequestId);
@@ -30,6 +31,8 @@ public sealed record AnswerPairing(string RequestId, bool IsAccepted) : BridgeRe
 
 public sealed record Unpair(string RequestId, string DeviceId) : BridgeRequest(RequestId);
 
+public sealed record InstallUpdate(string RequestId) : BridgeRequest(RequestId);
+
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(PanelRead), "panel")]
 [JsonDerivedType(typeof(ChangeDone), "done")]
@@ -42,11 +45,13 @@ public abstract record BridgeMessage;
 /// <summary>What the panel must know about where it runs, to offer only what works there.</summary>
 public sealed record PlatformInfo(string Name, IReadOnlyList<AudioUsage> AudioUsages, bool HasTaskbarStrip);
 
+/// <param name="ReadyVersion">New version waiting for a restart, if any.</param>
 public sealed record Panel(
     IReadOnlyList<AudioDevice> Audio,
     IReadOnlyList<WirelessDevice> Wireless,
     Preferences Preferences,
-    PlatformInfo Platform);
+    PlatformInfo Platform,
+    string? ReadyVersion);
 
 public sealed record PanelRead(string RequestId, Panel Panel) : BridgeMessage;
 
@@ -95,7 +100,8 @@ public sealed class Bridge(
     DeviceControl control,
     PreferencesStore preferences,
     PlatformInfo platform,
-    Action<Exception, BridgeRequest> reportError)
+    Action<Exception, BridgeRequest> reportError,
+    UpdateMonitor? updates = null)
 {
     public async Task<BridgeMessage> HandleAsync(BridgeRequest request, CancellationToken ct)
     {
@@ -105,7 +111,9 @@ public sealed class Bridge(
             {
                 ReadPanel => new PanelRead(
                     request.RequestId,
-                    new Panel(audio.ReadDevices(), await wireless.ReadDevicesAsync(ct), preferences.Current, platform)),
+                    new Panel(
+                        audio.ReadDevices(), await wireless.ReadDevicesAsync(ct), preferences.Current, platform,
+                        updates?.ReadyVersion)),
                 SwitchDefault change => ToMessage(
                     change, await control.SwitchDefaultAsync(change.DeviceId, change.Usage, ct)),
                 SetConnected change => ToMessage(
@@ -115,6 +123,9 @@ public sealed class Bridge(
                 SavePreferences change => Do(change, () => preferences.Save(change.Preferences)),
                 AnswerPairing change => Do(change, () => pairing.AnswerPrompt(change.IsAccepted)),
                 SetDiscovery change => Do(change, change.IsSearching ? pairing.StartDiscovery : pairing.StopDiscovery),
+                InstallUpdate => updates?.TryRestart() == true
+                    ? new ChangeDone(request.RequestId)
+                    : new RequestFailed(request.RequestId, BridgeFailure.NotSupported),
                 _ => throw new NotSupportedException(request.GetType().Name),
             };
         }

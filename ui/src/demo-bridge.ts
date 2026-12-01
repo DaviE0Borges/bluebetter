@@ -4,6 +4,7 @@ const NEARBY: Discovery['devices'] = [{ id: 'keyboard', name: 'Keyboard K1', kin
 
 const INITIAL: Panel = {
   preferences: DEFAULT_PREFERENCES,
+  readyVersion: null,
   platform: { name: 'Windows', audioUsages: ['general', 'communications'], hasTaskbarStrip: true },
   wireless: [
     { id: 'headset', name: 'Aurora H1', kind: 'headphones', isConnected: true, canToggle: true, batteryPercent: 60, lastConnected: null },
@@ -70,6 +71,7 @@ export const createDemoBridge = (delayMs = 350): Bridge => {
       events?.discovery({ isSearching: true, devices: nearby })
     },
     answerPairing: async () => {},
+    installUpdate: async () => {},
     unpair: async (deviceId) => {
       await wait(delayMs)
       panel = { ...panel, wireless: panel.wireless.filter((device) => device.id !== deviceId) }

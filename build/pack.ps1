@@ -3,7 +3,10 @@
 param(
     [Parameter(Mandatory)]
     [ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')]
-    [string] $Version
+    [string] $Version,
+
+    # Repository with the published releases. The latest one is the base for the delta package.
+    [string] $Repository
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,6 +44,9 @@ try {
             --output $app --nologo "-p:Version=$Version" '-p:DebugType=embedded' '-p:ContinuousIntegrationBuild=true'
     }
     Invoke-Step 'Restore tools' { dotnet tool restore }
+    if ($Repository) {
+        Invoke-Step 'Previous release' { dotnet vpk download github --repoUrl $Repository --outputDir $installer }
+    }
     Invoke-Step 'Installer' {
         dotnet vpk pack --packId $packageId --packVersion $Version --packDir $app --mainExe BlueBetter.exe `
             --packTitle 'BlueBetter' --packAuthors 'Davi Borges' --icon assets/bluebetter.ico --runtime win-x64 --framework webview2 `
@@ -48,5 +54,12 @@ try {
     }
 }
 finally { Pop-Location }
+
+# Each release describes only itself; the app puts the history together from the published releases.
+$feed = Join-Path $installer 'releases.win.json'
+$assets = @((Get-Content $feed -Raw | ConvertFrom-Json).Assets | Where-Object { $_.Version -eq $Version })
+if ($assets.Count -eq 0) { throw "releases.win.json does not list $Version" }
+[IO.File]::WriteAllText($feed, (ConvertTo-Json @{ Assets = $assets } -Depth 5))
+Get-ChildItem $installer -Filter *.nupkg | Where-Object { $_.Name -notin $assets.FileName } | Remove-Item
 
 Get-ChildItem $installer | Select-Object Name, @{ Name = 'MB'; Expression = { [math]::Round($_.Length / 1MB, 1) } }

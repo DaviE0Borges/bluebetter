@@ -15,7 +15,8 @@ internal static class Program
     private static void Main()
     {
         // Must come first: install, update and uninstall run this program and exit here.
-        VelopackApp.Build().OnBeforeUninstallFastCallback(_ => ForgetStartup()).Run();
+        // Updates wait for the user's click, so a downloaded one is not applied on its own when the app opens.
+        VelopackApp.Build().SetAutoApplyOnStartup(false).OnBeforeUninstallFastCallback(_ => ForgetStartup()).Run();
 
         using var onlyInstance = new Mutex(initiallyOwned: true, $@"Local\{AppName}", out var isFirst);
         if (!isFirst)
@@ -60,10 +61,18 @@ internal static class Program
         var preferences = new PreferencesStore(
             Path.Combine(folder, "preferences.json"), CreateStartup(), warn);
         using var control = new DeviceControl(audio, wireless, pairing, TimeProvider.System);
+
+        // Once the panel exists, so that it can be asked to close from any thread.
+        Action exit = () => { };
+        var source = VelopackUpdates.Create(() => exit());
+        using var updates = source is null
+            ? null
+            : new UpdateMonitor(source, TimeProvider.System, (exception, problem) => Log.Error(exception, "{Problem}", problem));
         var bridge = new Bridge(
             audio, wireless, pairing, control, preferences,
             new PlatformInfo("Windows", audio.Usages, HasTaskbarStrip: true),
-            (exception, request) => Log.Error(exception, "{Request} failed", request.GetType().Name));
+            (exception, request) => Log.Error(exception, "{Request} failed", request.GetType().Name),
+            updates);
 
         using var panel = new PanelWindow(bridge, Path.Combine(folder, "webview"), preferences.Current);
         using var monitor = new DeviceMonitor(
@@ -92,6 +101,13 @@ internal static class Program
             monitor.Refresh();
         };
         monitor.Refresh();
+
+        exit = () => strip.BeginInvoke(Application.Exit);
+        if (updates is not null)
+        {
+            updates.Changed += (_, _) => panel.NotifyChanged();
+            updates.Start();
+        }
 
         Log.Information("Started");
         Application.Run();

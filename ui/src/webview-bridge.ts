@@ -31,6 +31,7 @@ export type BridgeRequest =
   | { type: 'pair'; requestId: string; deviceId: string }
   | { type: 'answerPairing'; requestId: string; isAccepted: boolean }
   | { type: 'unpair'; requestId: string; deviceId: string }
+  | { type: 'installUpdate'; requestId: string }
 
 export type WebViewHost = {
   postMessage: (message: string) => void
@@ -117,6 +118,9 @@ export const createWebViewBridge = (host: WebViewHost): Bridge => {
     },
     unpair: async (deviceId) => {
       await ask((requestId) => ({ type: 'unpair', requestId, deviceId }))
+    },
+    installUpdate: async () => {
+      await ask((requestId) => ({ type: 'installUpdate', requestId }))
     },
   }
 }

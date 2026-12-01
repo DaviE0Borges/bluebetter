@@ -189,6 +189,7 @@ describe('battery', () => {
         wireless: [{ id: 'x', name: 'X', kind: 'mouse', isConnected: true, canToggle: false, batteryPercent, lastConnected: null }],
         preferences: DEFAULT_PREFERENCES,
         platform: { name: 'Windows', audioUsages: ['general'], hasTaskbarStrip: true },
+        readyVersion: null,
       })
       const { container } = await openTab('Home', { readPanel })
       expect(container.querySelector('.battery-icon')?.getAttribute('data-level')).toBe(level)

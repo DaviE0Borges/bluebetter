@@ -263,7 +263,8 @@ public sealed class SpeaksTheContract
                     new("o", "Y", DeviceKind.Other, false, false, null),
                 ],
                 Sample,
-                new PlatformInfo("Linux", [AudioUsage.General], false))),
+                new PlatformInfo("Linux", [AudioUsage.General], false),
+                "0.4.0")),
             new ChangeDone("2"),
             new RequestFailed("3", BridgeFailure.NotConfirmed),
             new DevicesChanged(),
@@ -290,6 +291,7 @@ public sealed class SpeaksTheContract
                 new Pair("6", "n"),
                 new AnswerPairing("7", true),
                 new Unpair("8", "w"),
+                new InstallUpdate("9"),
             ],
             Load("requests.json").Select(r => BridgeJson.ReadRequest(r!.ToJsonString())));
 

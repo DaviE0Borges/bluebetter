@@ -77,6 +77,8 @@ export const useSetConnected = () =>
 
 export const useUnpair = () => useChange('unpair', (bridge, deviceId: string) => bridge.unpair(deviceId))
 
+export const useInstallUpdate = () => useChange('installUpdate', (bridge, _: void) => bridge.installUpdate())
+
 export const useSetDiscovery = () =>
   useChange('setDiscovery', (bridge, isSearching: boolean) => bridge.setDiscovery(isSearching))
 
