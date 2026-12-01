@@ -19,6 +19,35 @@ BlueBetter puts your connected devices and their battery on the taskbar. Click i
 - **Pair and remove devices**, with the date each one last connected.
 - **Your look.** Light and dark themes, colors, corner rounding, and a logo that follows your accent color.
 
+## Install
+
+**Windows 11.** Download `BlueBetter.Desktop-win-Setup.exe` from the [latest release](https://github.com/DaviE0Borges/bluebetter/releases/latest) and run it. It is not signed, so SmartScreen warns first: choose "More info", then "Run anyway".
+
+**Arch Linux (experimental).** Download the key that signs the packages and check its fingerprint:
+
+```bash
+curl -LO https://github.com/DaviE0Borges/bluebetter/releases/latest/download/bluebetter.asc
+gpg --show-keys bluebetter.asc   # 607416C162B057CF5972FED1A304C2520D91E02C
+```
+
+If it matches, trust it and add the repository:
+
+```bash
+sudo pacman-key --add bluebetter.asc
+sudo pacman-key --lsign-key 607416C162B057CF5972FED1A304C2520D91E02C
+sudo tee -a /etc/pacman.conf <<'EOF'
+
+[bluebetter]
+SigLevel = Required
+Server = https://github.com/DaviE0Borges/bluebetter/releases/latest/download
+EOF
+sudo pacman -Syu bluebetter
+```
+
+### Updates
+
+On Windows, BlueBetter asks GitHub for new releases when it starts and once a day, and downloads them in the background. Nothing is installed until you click "Restart to update". On Arch, updates come with `pacman -Syu`, and the app itself does not look for them.
+
 ## How it works
 
 The panel is React, hosted in WebView2 on Windows and WebKitGTK on Linux. Everything that touches the system is C#.
