@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BlueBetter.Linux.Tests" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
+    <ProjectReference Include="..\BlueBetter.Core\BlueBetter.Core.csproj" />
+  </ItemGroup>
+
+</Project>

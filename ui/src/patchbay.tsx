@@ -1,9 +1,8 @@
 import type { CSSProperties } from 'react'
 import type { AudioDevice, AudioFlow, AudioUsage } from './bridge'
 import { UsageIcon } from './icons'
-import { useSwitchDefault } from './use-panel'
+import { usePanel, useSwitchDefault } from './use-panel'
 
-const USAGES: readonly AudioUsage[] = ['general', 'communications']
 const USAGE_LABELS: Record<AudioFlow, Record<AudioUsage, string>> = {
   output: { general: 'Sound', communications: 'Calls' },
   input: { general: 'Recording', communications: 'Calls' },
@@ -11,16 +10,19 @@ const USAGE_LABELS: Record<AudioFlow, Record<AudioUsage, string>> = {
 
 // The geometry lives here and reaches CSS through variables, so cables and jacks never drift apart.
 const ROW_HEIGHT = 54
-const JACK_OFFSET = { general: -13, communications: 13 } as const
+const JACK_SPREAD = 13
 const PLUG_X = 62
 const JACK_X = 132
-const PLUG_GAP = { general: -38, communications: 38 } as const
+const PLUG_SPREAD = 38
 const MIN_ROWS = 3
 
 const cablePath = (fromY: number, toY: number) => {
   const bend = (JACK_X - PLUG_X) * 0.7
   return `M ${PLUG_X} ${fromY} C ${PLUG_X + bend} ${fromY} ${JACK_X - bend} ${toY} ${JACK_X} ${toY}`
 }
+
+// -1, 0 or 1: a pair sits around the center line, and a single usage sits on it.
+const placeOf = (index: number, count: number) => (count === 1 ? 0 : index * 2 - 1)
 
 const splitName = (name: string) => {
   const match = /^(.+?) \((.+)\)$/.exec(name)
@@ -29,6 +31,7 @@ const splitName = (name: string) => {
 
 export const Patchbay = ({ flow, devices }: { flow: AudioFlow; devices: AudioDevice[] }) => {
   const switchDefault = useSwitchDefault()
+  const usages = usePanel().platform.audioUsages
   const labels = USAGE_LABELS[flow]
   const height = Math.max(devices.length, MIN_ROWS) * ROW_HEIGHT
   const pending = switchDefault.isPending ? switchDefault.variables : null
@@ -40,18 +43,19 @@ export const Patchbay = ({ flow, devices }: { flow: AudioFlow; devices: AudioDev
   return (
     <>
       <div className="patchbay" style={{ height, '--row': `${ROW_HEIGHT}px`, '--jack-x': `${JACK_X}px` } as CSSProperties}>
-        {USAGES.map((usage) => (
-          <div key={usage} className="plug" data-usage={usage} style={{ top: height / 2 + PLUG_GAP[usage], width: PLUG_X }}>
+        {usages.map((usage, index) => (
+          <div key={usage} className="plug" data-usage={usage} style={{ top: height / 2 + placeOf(index, usages.length) * PLUG_SPREAD, width: PLUG_X }}>
             <UsageIcon usage={usage} flow={flow} />
             <span>{labels[usage]}</span>
           </div>
         ))}
 
         <svg className="cables" width={JACK_X + 1} height={height} aria-hidden="true">
-          {USAGES.map((usage) => {
+          {usages.map((usage, index) => {
+            const place = placeOf(index, usages.length)
             const row = devices.findIndex((device) => device.defaultFor.includes(usage))
             if (row < 0) return null
-            const path = cablePath(height / 2 + PLUG_GAP[usage], (row + 0.5) * ROW_HEIGHT + JACK_OFFSET[usage])
+            const path = cablePath(height / 2 + place * PLUG_SPREAD, (row + 0.5) * ROW_HEIGHT + place * JACK_SPREAD)
             return <path key={usage} className="cable" data-usage={usage} d={path} style={{ d: `path("${path}")` } as CSSProperties} />
           })}
         </svg>
@@ -62,7 +66,7 @@ export const Patchbay = ({ flow, devices }: { flow: AudioFlow; devices: AudioDev
             return (
               <li key={device.id} className="row">
                 <span className="jacks">
-                  {USAGES.map((usage) => (
+                  {usages.map((usage) => (
                     <input
                       key={usage}
                       type="radio"

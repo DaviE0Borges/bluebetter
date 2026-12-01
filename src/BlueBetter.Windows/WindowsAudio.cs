@@ -22,6 +22,8 @@ public sealed class WindowsAudio : IAudioSystem, IDisposable
 
     public event EventHandler? Changed;
 
+    public IReadOnlyList<AudioUsage> Usages { get; } = [AudioUsage.General, AudioUsage.Communications];
+
     public IReadOnlyList<AudioDevice> ReadDevices()
     {
         var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();

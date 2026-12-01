@@ -62,3 +62,21 @@ jobs:
         working-directory: ui
       - run: dotnet build BlueBetter.slnx --configuration Release
       - run: dotnet test tests/BlueBetter.Core.Tests --configuration Release --no-build
+
+  # Arch in a container, with fake Bluetooth and an audio server that has no hardware behind it.
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t bluebetter-arch build/linux
+      - name: Test the system layer
+        run: docker run --rm -v "$PWD:/src:ro" bluebetter-arch bash /src/build/linux/run.sh
+      - name: Package
+        run: docker run --rm -v "$PWD:/src:ro" -v "$PWD/artifacts/linux:/out" bluebetter-arch bash /src/build/linux/package.sh 0.0.1 /src /out
+      - name: Install and drive the package
+        run: >-
+          docker run --rm --shm-size=512m -v "$PWD:/src:ro" -v "$PWD/artifacts/linux:/out:ro" bluebetter-arch
+          bash -c 'bash /src/build/linux/package-test.sh /src /out/*.pkg.tar.zst'

@@ -1,0 +1,39 @@
+# Maintainer: Davi Borges
+# Built from a local source archive: see build/linux/package.sh.
+pkgname=bluebetter
+pkgver=0.0.0
+pkgrel=1
+pkgdesc='A better Bluetooth and audio panel (experimental on Linux)'
+arch=('x86_64')
+url='https://github.com/DaviE0Borges/bluebetter'
+license=('MIT')
+depends=('bluez' 'gtk4' 'webkitgtk-6.0' 'libpulse' 'icu' 'hicolor-icon-theme')
+makedepends=('dotnet-sdk>=10' 'nodejs>=22' 'npm')
+optdepends=('gtk4-layer-shell: pin the panel to the corner on Hyprland, Sway and KDE'
+            'gnome-shell-extension-appindicator: tray icon on GNOME')
+# The .NET runtime is bundled, and stripping it breaks it.
+options=('!strip' '!debug')
+source=("bluebetter-$pkgver.tar.gz")
+sha256sums=('SKIP')
+_id=io.github.DaviE0Borges.BlueBetter
+
+build() {
+  cd "bluebetter-$pkgver/ui"
+  npm ci --no-audit --no-fund
+  npm run build
+  cd ..
+  dotnet publish src/BlueBetter.Gtk --configuration Release --runtime linux-x64 --self-contained \
+    --output out "-p:Version=$pkgver" -p:DebugType=none -p:ContinuousIntegrationBuild=true
+}
+
+package() {
+  cd "bluebetter-$pkgver"
+  install -d "$pkgdir/usr/lib/bluebetter" "$pkgdir/usr/bin"
+  cp -r out/. "$pkgdir/usr/lib/bluebetter/"
+  find "$pkgdir/usr/lib/bluebetter" -type f -exec chmod 644 {} +
+  chmod 755 "$pkgdir/usr/lib/bluebetter/bluebetter"
+  ln -s /usr/lib/bluebetter/bluebetter "$pkgdir/usr/bin/bluebetter"
+  install -Dm644 packaging/$_id.desktop "$pkgdir/usr/share/applications/$_id.desktop"
+  install -Dm644 assets/logo-dark.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/$_id.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { DEFAULT_PREFERENCES, HEX_COLOR, type Preferences, type ThemeMode } from './bridge'
-import { useSavePreferences } from './use-panel'
+import { usePanel, useSavePreferences } from './use-panel'
 
 const THEMES: readonly { theme: ThemeMode; label: string }[] = [
   { theme: 'dark', label: 'Dark' },
@@ -96,6 +96,7 @@ const SwitchField = ({ label, isOn, onChange }: SwitchFieldProps) => (
 
 export const PreferencesTab = ({ preferences }: { preferences: Preferences }) => {
   const save = useSavePreferences()
+  const { name: platformName, audioUsages, hasTaskbarStrip } = usePanel().platform
   const change = (changes: Partial<Preferences>) => save.mutate({ ...preferences, ...changes })
 
   return (
@@ -113,7 +114,9 @@ export const PreferencesTab = ({ preferences }: { preferences: Preferences }) =>
       </fieldset>
 
       <ColorField label="Accent color" color={preferences.accentColor} onPick={(accentColor) => change({ accentColor })} />
-      <ColorField label="Calls color" color={preferences.callsColor} onPick={(callsColor) => change({ callsColor })} />
+      {audioUsages.includes('communications') && (
+        <ColorField label="Calls color" color={preferences.callsColor} onPick={(callsColor) => change({ callsColor })} />
+      )}
 
       <RangeField
         label="Corner rounding" unit=" px" min={0} max={28}
@@ -125,15 +128,17 @@ export const PreferencesTab = ({ preferences }: { preferences: Preferences }) =>
       />
 
       <SwitchField
-        label="Show percentage on the taskbar"
+        label={hasTaskbarStrip ? 'Show percentage on the taskbar' : 'Show percentage in the tray'}
         isOn={preferences.showPercent} onChange={(showPercent) => change({ showPercent })}
       />
+      {hasTaskbarStrip && (
+        <SwitchField
+          label="Hide in full screen"
+          isOn={preferences.hideInFullScreen} onChange={(hideInFullScreen) => change({ hideInFullScreen })}
+        />
+      )}
       <SwitchField
-        label="Hide in full screen"
-        isOn={preferences.hideInFullScreen} onChange={(hideInFullScreen) => change({ hideInFullScreen })}
-      />
-      <SwitchField
-        label="Start with Windows"
+        label={platformName === 'Windows' ? 'Start with Windows' : 'Start at login'}
         isOn={preferences.startWithSystem} onChange={(startWithSystem) => change({ startWithSystem })}
       />
 

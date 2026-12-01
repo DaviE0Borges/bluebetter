@@ -6,6 +6,8 @@ internal sealed class FakeAudio : IAudioSystem
 {
     public event EventHandler? Changed;
 
+    public IReadOnlyList<AudioUsage> Usages { get; init; } = [AudioUsage.General, AudioUsage.Communications];
+
     public List<AudioDevice> Devices { get; } =
     [
         new("a", "Headphones", AudioFlow.Output, [AudioUsage.General]),
@@ -50,8 +52,10 @@ internal sealed class FakeWireless : IWirelessSystem
 
     private int _checks;
 
+    public bool Fails { get; set; }
+
     public Task<IReadOnlyList<WirelessDevice>> ReadDevicesAsync(CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<WirelessDevice>>([.. Devices]);
+        Fails ? throw new InvalidOperationException("broken") : Task.FromResult<IReadOnlyList<WirelessDevice>>([.. Devices]);
 
     public async Task RequestConnectionAsync(WirelessDevice device, bool isConnected, CancellationToken ct)
     {
@@ -114,6 +118,13 @@ internal sealed class FakePairing(FakeWireless wireless) : IPairingSystem
 internal sealed class FakeStartup : IStartup
 {
     public bool IsEnabled { get; set; }
+}
+
+/// <summary>Clock whose timers never fire on their own.</summary>
+internal sealed class FakeClock : TimeProvider
+{
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+        new Timer(callback, state, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 }
 
 /// <summary>Clock that skips waits instantly, to test deadlines without sleeping.</summary>

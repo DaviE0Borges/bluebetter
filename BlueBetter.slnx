@@ -4,10 +4,13 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/BlueBetter.Core/BlueBetter.Core.csproj" />
+    <Project Path="src/BlueBetter.Gtk/BlueBetter.Gtk.csproj" />
+    <Project Path="src/BlueBetter.Linux/BlueBetter.Linux.csproj" />
     <Project Path="src/BlueBetter.Tray/BlueBetter.Tray.csproj" />
     <Project Path="src/BlueBetter.Windows/BlueBetter.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BlueBetter.Core.Tests/BlueBetter.Core.Tests.csproj" />
+    <Project Path="tests/BlueBetter.Linux.Tests/BlueBetter.Linux.Tests.csproj" />
   </Folder>
 </Solution>

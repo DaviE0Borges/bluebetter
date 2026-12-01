@@ -100,7 +100,7 @@ describe('reading', () => {
   })
 
   it('gives directions when there are no devices', async () => {
-    await renderWith({ readPanel: async () => ({ audio: [], wireless: [], preferences: DEFAULT_PREFERENCES }) })
+    await renderWith({ readPanel: async () => ({ audio: [], wireless: [], preferences: DEFAULT_PREFERENCES, platform: { name: 'Windows', audioUsages: ['general'], hasTaskbarStrip: true } }) })
     expect(screen.getByText(/No paired devices/)).toBeTruthy()
     expect(screen.getByText(/No active device/)).toBeTruthy()
   })

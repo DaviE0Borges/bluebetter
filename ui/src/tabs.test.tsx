@@ -171,7 +171,7 @@ describe('adding a device', () => {
   it.each([
     ['refused', /refused/],
     ['unreachable', /did not respond/],
-    ['notSupported', /Windows Settings/],
+    ['notSupported', /Bluetooth settings/],
     ['anything else', /failed/],
   ])('explains the %s failure', async (reason, text) => {
     const { user } = await openTab('Bluetooth', { pair: fail(reason) })
@@ -188,6 +188,7 @@ describe('battery', () => {
         audio: [],
         wireless: [{ id: 'x', name: 'X', kind: 'mouse', isConnected: true, canToggle: false, batteryPercent, lastConnected: null }],
         preferences: DEFAULT_PREFERENCES,
+        platform: { name: 'Windows', audioUsages: ['general'], hasTaskbarStrip: true },
       })
       const { container } = await openTab('Home', { readPanel })
       expect(container.querySelector('.battery-icon')?.getAttribute('data-level')).toBe(level)

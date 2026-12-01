@@ -155,6 +155,13 @@ internal sealed class TaskbarStrip : Form
 
     private void OnDevicesChanged(object? sender, EventArgs e)
     {
+        // The monitor reads off the window thread.
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => OnDevicesChanged(sender, e));
+            return;
+        }
+
         var description = _monitor.Connected.Count == 0
             ? "No device connected"
             : string.Join("\n", _monitor.Connected.Select(d => Describe(d) is { } percent ? $"{d.Name}: {percent}" : d.Name));

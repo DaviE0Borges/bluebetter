@@ -1,0 +1,5 @@
+# Run inside Linux, where a carriage return breaks them.
+*.sh text eol=lf
+PKGBUILD text eol=lf
+*.desktop text eol=lf
+Dockerfile text eol=lf

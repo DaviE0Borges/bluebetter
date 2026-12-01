@@ -6,7 +6,7 @@ const levelOf = (percent: number, lowPercent: number) => {
   return percent < Math.max(GOOD_BATTERY_PERCENT, lowPercent) ? 'medium' : 'good'
 }
 
-/** Same ranges as Theme.ForBattery, which draws the battery on the taskbar. */
+/** Same ranges as ThemeColors.ForBattery, which draws the battery on the taskbar. */
 export const Battery = ({ percent, lowPercent }: { percent: number; lowPercent: number }) => (
   <svg className="battery-icon" data-level={levelOf(percent, lowPercent)} viewBox="0 0 26 12" aria-hidden="true">
     <rect className="battery-body" x="0.75" y="0.75" width="21.5" height="10.5" rx="3" />

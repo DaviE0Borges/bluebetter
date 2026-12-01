@@ -39,8 +39,14 @@ public sealed record Unpair(string RequestId, string DeviceId) : BridgeRequest(R
 [JsonDerivedType(typeof(PairingPrompted), "pairingPrompt")]
 public abstract record BridgeMessage;
 
+/// <summary>What the panel must know about where it runs, to offer only what works there.</summary>
+public sealed record PlatformInfo(string Name, IReadOnlyList<AudioUsage> AudioUsages, bool HasTaskbarStrip);
+
 public sealed record Panel(
-    IReadOnlyList<AudioDevice> Audio, IReadOnlyList<WirelessDevice> Wireless, Preferences Preferences);
+    IReadOnlyList<AudioDevice> Audio,
+    IReadOnlyList<WirelessDevice> Wireless,
+    Preferences Preferences,
+    PlatformInfo Platform);
 
 public sealed record PanelRead(string RequestId, Panel Panel) : BridgeMessage;
 
@@ -88,6 +94,7 @@ public sealed class Bridge(
     IPairingSystem pairing,
     DeviceControl control,
     PreferencesStore preferences,
+    PlatformInfo platform,
     Action<Exception, BridgeRequest> reportError)
 {
     public async Task<BridgeMessage> HandleAsync(BridgeRequest request, CancellationToken ct)
@@ -98,7 +105,7 @@ public sealed class Bridge(
             {
                 ReadPanel => new PanelRead(
                     request.RequestId,
-                    new Panel(audio.ReadDevices(), await wireless.ReadDevicesAsync(ct), preferences.Current)),
+                    new Panel(audio.ReadDevices(), await wireless.ReadDevicesAsync(ct), preferences.Current, platform)),
                 SwitchDefault change => ToMessage(
                     change, await control.SwitchDefaultAsync(change.DeviceId, change.Usage, ct)),
                 SetConnected change => ToMessage(

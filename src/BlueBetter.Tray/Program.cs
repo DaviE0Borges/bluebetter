@@ -62,10 +62,12 @@ internal static class Program
         using var control = new DeviceControl(audio, wireless, pairing, TimeProvider.System);
         var bridge = new Bridge(
             audio, wireless, pairing, control, preferences,
+            new PlatformInfo("Windows", audio.Usages, HasTaskbarStrip: true),
             (exception, request) => Log.Error(exception, "{Request} failed", request.GetType().Name));
 
         using var panel = new PanelWindow(bridge, Path.Combine(folder, "webview"), preferences.Current);
-        using var monitor = new DeviceMonitor(wireless);
+        using var monitor = new DeviceMonitor(
+            wireless, TimeProvider.System, (exception, problem) => Log.Error(exception, "{Problem}", problem));
         using var strip = new TaskbarStrip(monitor, panel, preferences.Current);
 
         void ApplyPreferences() => strip.BeginInvoke(() =>
@@ -83,13 +85,13 @@ internal static class Program
         SystemEvents.UserPreferenceChanged += onSystemTheme;
 
         monitor.Changed += (_, _) => panel.NotifyChanged();
-        panel.ConnectionChanged += async (_, _) => await monitor.RefreshAsync();
+        panel.ConnectionChanged += (_, _) => monitor.Refresh();
         audio.Changed += (_, _) =>
         {
             panel.NotifyChanged();
-            strip.BeginInvoke(async () => await monitor.RefreshAsync());
+            monitor.Refresh();
         };
-        strip.BeginInvoke(async () => await monitor.RefreshAsync());
+        monitor.Refresh();
 
         Log.Information("Started");
         Application.Run();

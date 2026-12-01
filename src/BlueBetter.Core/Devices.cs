@@ -42,6 +42,9 @@ public interface IAudioSystem
 {
     event EventHandler? Changed;
 
+    /// <summary>Uses that have a default of their own on this platform.</summary>
+    IReadOnlyList<AudioUsage> Usages { get; }
+
     /// <returns>Active devices only.</returns>
     IReadOnlyList<AudioDevice> ReadDevices();
 

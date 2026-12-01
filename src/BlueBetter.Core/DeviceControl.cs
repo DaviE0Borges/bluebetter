@@ -25,6 +25,11 @@ public sealed class DeviceControl(
     public Task<ChangeResult> SwitchDefaultAsync(string deviceId, AudioUsage usage, CancellationToken ct) =>
         ExclusivelyAsync(async () =>
         {
+            if (!audio.Usages.Contains(usage))
+            {
+                return ChangeResult.NotSupported;
+            }
+
             if (FindAudio(deviceId) is not { } device)
             {
                 return ChangeResult.DeviceUnavailable;

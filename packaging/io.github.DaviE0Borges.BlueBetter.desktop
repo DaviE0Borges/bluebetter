@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=BlueBetter
+Comment=Bluetooth and audio panel
+Exec=bluebetter
+Icon=io.github.DaviE0Borges.BlueBetter
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=bluetooth;audio;battery;headset;
+StartupWMClass=io.github.DaviE0Borges.BlueBetter

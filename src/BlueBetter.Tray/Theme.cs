@@ -3,27 +3,22 @@ using Microsoft.Win32;
 
 namespace BlueBetter.Tray;
 
-/// <summary>Same colors as ui/src/panel.css: the strip and the panel must look like one object.</summary>
-internal sealed record Theme(Color Chassis, Color Raised, Color Ink, Color Quiet, Color Good, Color Medium, Color Low, Color Accent)
+/// <summary>The shared theme colors in the form WinForms draws with.</summary>
+internal sealed class Theme(ThemeColors colors)
 {
-    private const int GoodBatteryPercent = 50;
-    private const string AzulejoLight = "#4f7fb8";
-    private const string AzulejoDark = "#8fc1d9";
+    public Color Chassis { get; } = Hex(colors.Chassis);
 
-    public static Theme From(Preferences preferences)
-    {
-        var isLight = preferences.Theme == ThemeMode.Light
-            || (preferences.Theme == ThemeMode.System && IsSystemLight());
+    public Color Raised { get; } = Hex(colors.Raised);
 
-        // The azulejo blue is a pair, one tone per theme; see tone() in theme.tsx.
-        var accent = Hex(!isLight && preferences.AccentColor == AzulejoLight ? AzulejoDark : preferences.AccentColor);
-        return isLight
-            ? new Theme(Hex("#f6f1e6"), Hex("#d8cdb6"), Hex("#16294a"), Hex("#4d5a70"), Hex("#14662f"), Hex("#9a5c00"), Hex("#c92626"), accent)
-            : new Theme(Hex("#13233a"), Hex("#2a4364"), Hex("#eef4f7"), Hex("#a9bccd"), Hex("#3ddc84"), Hex("#ffc233"), Hex("#ff6b66"), accent);
-    }
+    public Color Ink { get; } = Hex(colors.Ink);
 
-    public Color ForBattery(int percent, int lowBatteryPercent) =>
-        percent < lowBatteryPercent ? Low : percent < Math.Max(GoodBatteryPercent, lowBatteryPercent) ? Medium : Good;
+    public Color Quiet { get; } = Hex(colors.Quiet);
+
+    public Color Accent { get; } = Hex(colors.Accent);
+
+    public static Theme From(Preferences preferences) => new(ThemeColors.From(preferences, IsSystemLight()));
+
+    public Color ForBattery(int percent, int lowBatteryPercent) => Hex(colors.ForBattery(percent, lowBatteryPercent));
 
     private static Color Hex(string value) => ColorTranslator.FromHtml(value);
 

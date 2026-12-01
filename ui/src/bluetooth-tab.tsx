@@ -6,7 +6,7 @@ import { failureReason, usePair, usePairingAnswer, usePairingPrompt, useDiscover
 
 const PAIR_ERRORS: Partial<Record<FailureReason, string>> = {
   refused: 'Pairing was refused. Check the code and try again.',
-  notSupported: 'This device needs a kind of pairing BlueBetter does not support. Use Windows Settings.',
+  notSupported: 'This device needs a kind of pairing BlueBetter does not support. Use your system’s Bluetooth settings.',
   unreachable: 'The device did not respond. Put it in pairing mode, keep it close, and try again.',
   deviceUnavailable: 'The device is no longer in range. Search again.',
 }
@@ -139,7 +139,7 @@ const PairedRow = ({ device }: { device: WirelessDevice }) => {
         </div>
       )}
       {unpair.isError && (
-        <p className="alert" role="alert">Windows did not confirm the removal. Try again or use Settings.</p>
+        <p className="alert" role="alert">Your system did not confirm the removal. Try again or use its Bluetooth settings.</p>
       )}
     </li>
   )

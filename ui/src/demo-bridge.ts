@@ -4,6 +4,7 @@ const NEARBY: Discovery['devices'] = [{ id: 'keyboard', name: 'Keyboard K1', kin
 
 const INITIAL: Panel = {
   preferences: DEFAULT_PREFERENCES,
+  platform: { name: 'Windows', audioUsages: ['general', 'communications'], hasTaskbarStrip: true },
   wireless: [
     { id: 'headset', name: 'Aurora H1', kind: 'headphones', isConnected: true, canToggle: true, batteryPercent: 60, lastConnected: null },
     { id: 'mouse', name: 'Swift Mouse', kind: 'mouse', isConnected: false, canToggle: false, batteryPercent: 100, lastConnected: '2026-09-16T13:05:49-03:00' },

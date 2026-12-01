@@ -3,7 +3,7 @@ import { DEFAULT_PREFERENCES } from './bridge'
 import { contrast, logoWave, readable, tone } from './theme'
 
 const css = readFileSync('src/panel.css', 'utf8')
-const themeCs = readFileSync('../src/BlueBetter.Tray/Theme.cs', 'utf8')
+const themeCs = readFileSync('../src/BlueBetter.Core/ThemeColors.cs', 'utf8')
 
 const cssColor = (name: string) => {
   const [, light, dark] = new RegExp(`--${name}: light-dark\\((#\\w{6}), (#\\w{6})\\)`).exec(css) ?? []
@@ -36,7 +36,7 @@ describe.each(THEMES)('azulejo theme, %s', (theme) => {
 
   it('the taskbar strip uses the same colors as the panel', () => {
     const names = ['chassis', 'raised', 'ink', 'ink-quiet', 'battery-good', 'battery-medium', 'battery-low']
-    expect(themeCs).toContain(names.map((name) => `Hex("${cssColor(name)[theme]}")`).join(', '))
+    expect(themeCs).toContain(names.map((name) => `"${cssColor(name)[theme]}"`).join(', '))
   })
 })
 

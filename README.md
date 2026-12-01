@@ -7,7 +7,7 @@
 
 <h1 align="center">BlueBetter</h1>
 
-<p align="center">A better Bluetooth and audio panel for Windows 11.</p>
+<p align="center">A better Bluetooth and audio panel for Windows 11, with experimental Linux support.</p>
 
 BlueBetter puts your connected devices and their battery on the taskbar. Click it, and a panel lets you connect and disconnect devices, choose where sound and calls go, and pair or remove devices.
 
@@ -21,12 +21,14 @@ BlueBetter puts your connected devices and their battery on the taskbar. Click i
 
 ## How it works
 
-The panel is React, hosted in WebView2. Everything that touches Windows is C#.
+The panel is React, hosted in WebView2 on Windows and WebKitGTK on Linux. Everything that touches the system is C#.
 
 ```
-src/BlueBetter.Core      rules, validation and messages; no Windows dependency
+src/BlueBetter.Core      rules, validation and messages; no system dependency
 src/BlueBetter.Windows   Core Audio, Kernel Streaming, Bluetooth radio, WinRT
-src/BlueBetter.Tray      taskbar strip and panel window
+src/BlueBetter.Tray      Windows taskbar strip and panel window
+src/BlueBetter.Linux     BlueZ, pactl, tray icon over D-Bus
+src/BlueBetter.Gtk       Linux panel window
 ui                       React panel
 contracts                message samples checked by both the C# and the TypeScript tests
 spike                    command-line prototype that proved the risky APIs first
@@ -63,6 +65,31 @@ powershell -ExecutionPolicy Bypass -File build/pack.ps1 -Version 0.2.0
 The installer is not signed, so Windows SmartScreen warns before running it.
 
 To work on the panel with demo data, run `npm run dev` in `ui`.
+
+## Linux (experimental)
+
+The Linux version targets Arch and has only been tested against simulated Bluetooth, never on real hardware. Build the package in a container:
+
+```bash
+docker build -t bluebetter-arch build/linux
+docker run --rm -v "$PWD:/src:ro" -v "$PWD/artifacts/linux:/out" bluebetter-arch \
+  bash /src/build/linux/package.sh 0.2.0 /src /out
+sudo pacman -U artifacts/linux/*.pkg.tar.zst
+```
+
+What differs from Windows:
+
+- There is a tray icon instead of a taskbar strip. GNOME needs the AppIndicator extension for it.
+- Linux has one default output and one default input, with no separate default for calls, so there is one cable.
+- On Hyprland, Sway and KDE, install `gtk4-layer-shell` to pin the panel to the top right corner. Elsewhere the desktop decides where it opens.
+- `bluebetter --toggle` opens and closes the panel, for a keyboard shortcut.
+- Hyprland does not read the autostart folder by itself, so "Start at login" may have no effect there. In `hyprland.lua`:
+
+  ```lua
+  hl.on("hyprland.start", function() hl.exec_cmd("bluebetter --background") end)
+  hl.bind("SUPER + B", hl.dsp.exec_cmd("bluebetter --toggle"))
+  ```
+- BlueZ does not record when a device last connected.
 
 ## Limits
 

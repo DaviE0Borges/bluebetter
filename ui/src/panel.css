@@ -1,4 +1,4 @@
-/* Same colors as src/BlueBetter.Tray/Theme.cs. The ones the user picks come from theme.tsx. */
+/* Same colors as src/BlueBetter.Core/ThemeColors.cs. The ones the user picks come from theme.tsx. */
 :root {
   --chassis: light-dark(#f6f1e6, #13233a);
   --face: light-dark(#ebe3d2, #1c314e);

@@ -35,6 +35,61 @@ public sealed class SwitchesDefault
     }
 }
 
+public sealed class RespectsThePlatform
+{
+    [Fact]
+    public async Task RefusesAUsageThePlatformDoesNotHave()
+    {
+        var audio = new FakeAudio { Usages = [AudioUsage.General] };
+        using var control = new DeviceControl(
+            audio, new FakeWireless(), new FakePairing(new FakeWireless()), new SkippingClock());
+
+        Assert.Equal(ChangeResult.NotSupported, await control.SwitchDefaultAsync("b", AudioUsage.Communications, default));
+        Assert.Equal(0, audio.Requests);
+    }
+
+    [Theory]
+    [InlineData(0, "#ff6b66")]
+    [InlineData(19, "#ff6b66")]
+    [InlineData(20, "#ffc233")]
+    [InlineData(49, "#ffc233")]
+    [InlineData(50, "#3ddc84")]
+    public void ColorsTheBatteryByLevel(int percent, string expected) =>
+        Assert.Equal(expected, ThemeColors.From(Preferences.Default, isSystemLight: false).ForBattery(percent, 20));
+}
+
+public sealed class MonitorsDevices
+{
+    [Fact]
+    public async Task ReportsOnlyRealChangesAndSurvivesFailures()
+    {
+        var wireless = new FakeWireless();
+        var problems = 0;
+        var changes = new SemaphoreSlim(0);
+        var failures = new SemaphoreSlim(0);
+        using var monitor = new DeviceMonitor(wireless, new FakeClock(), (_, _) =>
+        {
+            problems++;
+            failures.Release();
+        });
+        monitor.Changed += (_, _) => changes.Release();
+
+        monitor.Refresh();
+        Assert.True(await changes.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(["headset"], monitor.Connected.Select(d => d.Id));
+
+        wireless.Fails = true;
+        monitor.Refresh();
+        Assert.True(await failures.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(["headset"], monitor.Connected.Select(d => d.Id));
+
+        wireless.Fails = false;
+        monitor.Refresh();
+        Assert.False(await changes.WaitAsync(TimeSpan.FromMilliseconds(200)));
+        Assert.Equal(1, problems);
+    }
+}
+
 public sealed class TogglesConnection
 {
     private static Task<ChangeResult> Set(FakeWireless wireless, string id, bool isConnected) =>
@@ -207,7 +262,8 @@ public sealed class SpeaksTheContract
                         new DateTimeOffset(2026, 11, 15, 15, 13, 21, TimeSpan.FromHours(-3))),
                     new("o", "Y", DeviceKind.Other, false, false, null),
                 ],
-                Sample)),
+                Sample,
+                new PlatformInfo("Linux", [AudioUsage.General], false))),
             new ChangeDone("2"),
             new RequestFailed("3", BridgeFailure.NotConfirmed),
             new DevicesChanged(),
@@ -258,6 +314,7 @@ public sealed class SpeaksTheContract
         var bridge = new Bridge(
             new BrokenAudio(), wireless, pairing,
             new DeviceControl(new BrokenAudio(), wireless, pairing, TimeProvider.System), preferences,
+            new PlatformInfo("Test", [], false),
             (exception, _) => reported.Add(exception));
 
         Assert.Equal(new RequestFailed("1", BridgeFailure.Unexpected), await bridge.HandleAsync(new ReadPanel("1"), default));
@@ -271,6 +328,8 @@ public sealed class SpeaksTheContract
             add { }
             remove { }
         }
+
+        public IReadOnlyList<AudioUsage> Usages => [];
 
         public IReadOnlyList<AudioDevice> ReadDevices() => throw new JsonException("broken");
 

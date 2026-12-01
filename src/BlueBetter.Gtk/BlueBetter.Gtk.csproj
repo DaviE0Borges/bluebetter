@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>bluebetter</AssemblyName>
+    <RootNamespace>BlueBetter.Gtk</RootNamespace>
+    <Product>BlueBetter</Product>
+    <Description>A better Bluetooth and audio panel for Linux</Description>
+    <Authors>Davi Borges</Authors>
+    <UiDist>$(MSBuildThisFileDirectory)..\..\ui\dist\</UiDist>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GirCore.Gtk-4.0" Version="0.8.1" />
+    <PackageReference Include="GirCore.WebKit-6.0" Version="0.8.1" />
+    <PackageReference Include="Serilog" Version="4.4.1" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <ProjectReference Include="..\BlueBetter.Core\BlueBetter.Core.csproj" />
+    <ProjectReference Include="..\BlueBetter.Linux\BlueBetter.Linux.csproj" />
+    <Content Include="$(UiDist)**" LinkBase="ui" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatform">
+      <_Parameter1>linux</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Target Name="RequireUi" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(UiDist)index.html')" Text="Panel not built. Run 'npm ci' and 'npm run build' in the ui folder." />
+  </Target>
+
+</Project>

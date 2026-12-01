@@ -5,12 +5,13 @@ import { createRoot } from 'react-dom/client'
 import { App } from './app'
 import { createDemoBridge } from './demo-bridge'
 import { createQueryClient } from './use-panel'
+import { createWebKitHost } from './webkit-host'
 import { createWebViewBridge } from './webview-bridge'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root is missing')
 
-const host = window.chrome?.webview
+const host = window.chrome?.webview ?? createWebKitHost(window)
 const bridge = host ? createWebViewBridge(host) : createDemoBridge()
 
 createRoot(root).render(

@@ -37,6 +37,8 @@ export const panelSchema = z.object({
     }),
   ),
   preferences: preferencesSchema,
+  /** What the platform supports, so the panel offers only what works there. */
+  platform: z.object({ name: z.string(), audioUsages: z.array(audioUsage), hasTaskbarStrip: z.boolean() }),
 })
 
 export const discoverySchema = z.object({
