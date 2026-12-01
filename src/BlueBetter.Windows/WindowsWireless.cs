@@ -1,3 +1,4 @@
+using System.Globalization;
 using BlueBetter.Core;
 using Windows.Devices.Bluetooth;
 using Windows.Devices.Bluetooth.GenericAttributeProfile;
@@ -10,7 +11,12 @@ namespace BlueBetter.Windows;
 public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?, string> reportProblem) : IWirelessSystem
 {
     private const string AepContainerId = "System.Devices.Aep.ContainerId";
+    private const string AepIsConnected = "System.Devices.Aep.IsConnected";
+    private const string AepAddress = "System.Devices.Aep.DeviceAddress";
     private const string NodeContainerId = "System.Devices.ContainerId";
+
+    private static readonly TimeSpan DeviceTimeout = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan BatteryTimeout = TimeSpan.FromSeconds(5);
 
     private sealed record Pairing(
         string Key, Guid? ContainerId, string Name, DeviceKind Kind, bool IsConnected, ulong? ClassicAddress, int? Battery);
@@ -19,7 +25,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
     {
         var pairings = await ReadPairingsAsync(ct);
         var facts = await ReadNodeFactsAsync(ct);
-        var audioContainers = BluetoothAudio.ReadContainers();
+        var audioContainers = ReadAudioContainers();
 
         return
         [
@@ -51,12 +57,14 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
 
         if (!isConnected)
         {
-            BluetoothRadio.Disconnect(pairing.ClassicAddress!.Value, settings.BluetoothDisconnectIoctl);
+            var address = pairing.ClassicAddress
+                ?? throw new InvalidOperationException("Windows did not report the device's address.");
+            BluetoothRadio.Disconnect(address, settings.BluetoothDisconnectIoctl);
             return;
         }
 
         BluetoothAudio.RequestConnect(pairing.ContainerId
-            ?? throw new InvalidOperationException("Windows did not report the device's ContainerId."));
+            ?? throw new InvalidOperationException("Windows did not report the device's ContainerId."), reportProblem);
     }
 
     public async Task<bool> IsSettledAsync(WirelessDevice device, bool isConnected, CancellationToken ct)
@@ -68,7 +76,7 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
         }
 
         // The link comes up before the audio; it is only really connected once it can play sound.
-        return !isConnected || (pairing.ContainerId is { } id && BluetoothAudio.HasActiveOutput(id));
+        return !isConnected || (pairing.ContainerId is { } id && BluetoothAudio.HasActiveOutput(id, reportProblem));
     }
 
     private async Task<Pairing?> FindClassicAsync(string key, CancellationToken ct) =>
@@ -82,20 +90,20 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
         var pairings = new List<Pairing>();
         foreach (var info in await FindPairedAsync(BluetoothDevice.GetDeviceSelectorFromPairingState(true), ct))
         {
-            using var device = await BluetoothDevice.FromIdAsync(info.Id).AsTask(ct);
-            if (device is null)
-            {
-                reportProblem(null, "Windows could not open a paired Bluetooth device.");
-                continue;
-            }
-
-            var containerId = ReadContainer(info);
-            pairings.Add(new Pairing(
-                ReadKey(info), containerId, device.Name, ToKind(device.ClassOfDevice),
-                device.ConnectionStatus == BluetoothConnectionStatus.Connected, device.BluetoothAddress, null));
+            pairings.Add(await ReadOrDescribeAsync(
+                info, () => ReadClassicAsync(info, ct), ReadAddress(info), "Failed to read a paired Bluetooth device.", ct));
         }
 
         return pairings;
+    }
+
+    private static async Task<Pairing> ReadClassicAsync(DeviceInformation info, CancellationToken ct)
+    {
+        using var device = await BluetoothDevice.FromIdAsync(info.Id).AsTask(ct)
+            ?? throw new InvalidOperationException("Windows could not open the device.");
+        return new Pairing(
+            ReadKey(info), ReadContainer(info), device.Name, ToKind(device.ClassOfDevice),
+            device.ConnectionStatus == BluetoothConnectionStatus.Connected, device.BluetoothAddress, null);
     }
 
     private async Task<List<Pairing>> ReadLowEnergyAsync(CancellationToken ct)
@@ -103,24 +111,53 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
         var pairings = new List<Pairing>();
         foreach (var info in await FindPairedAsync(BluetoothLEDevice.GetDeviceSelectorFromPairingState(true), ct))
         {
-            using var device = await BluetoothLEDevice.FromIdAsync(info.Id).AsTask(ct);
-            if (device is null)
-            {
-                reportProblem(null, "Windows could not open a paired Bluetooth LE device.");
-                continue;
-            }
-
-            var containerId = ReadContainer(info);
-            pairings.Add(new Pairing(
-                ReadKey(info), containerId, device.Name, ToKind(device.Appearance),
-                device.ConnectionStatus == BluetoothConnectionStatus.Connected, null, await ReadGattBatteryAsync(device, ct)));
+            pairings.Add(await ReadOrDescribeAsync(
+                info, () => ReadLowEnergyAsync(info, ct), null, "Failed to read a paired Bluetooth LE device.", ct));
         }
 
         return pairings;
     }
 
+    private async Task<Pairing> ReadLowEnergyAsync(DeviceInformation info, CancellationToken ct)
+    {
+        using var device = await BluetoothLEDevice.FromIdAsync(info.Id).AsTask(ct)
+            ?? throw new InvalidOperationException("Windows could not open the device.");
+        return new Pairing(
+            ReadKey(info), ReadContainer(info), device.Name, ToKind(device.Appearance),
+            device.ConnectionStatus == BluetoothConnectionStatus.Connected, null, await ReadGattBatteryAsync(device, ct));
+    }
+
+    /// <summary>A device that cannot be read is still listed: leaving it out would look like it was removed.</summary>
+    private Task<Pairing> ReadOrDescribeAsync(
+        DeviceInformation info, Func<Task<Pairing>> read, ulong? address, string problem, CancellationToken ct) =>
+        Tolerant.ReadAsync(
+            read,
+            () => new Pairing(
+                ReadKey(info), ReadContainer(info), info.Name, DeviceKind.Other,
+                info.Properties.TryGetValue(AepIsConnected, out var value) && value is true, address, null),
+            DeviceTimeout, TimeProvider.System, exception => reportProblem(exception, problem), ct);
+
+    private static ulong? ReadAddress(DeviceInformation info) =>
+        info.Properties.TryGetValue(AepAddress, out var value) && value is string text
+        && ulong.TryParse(text.Replace(":", string.Empty), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var address)
+            ? address
+            : null;
+
+    private HashSet<Guid> ReadAudioContainers()
+    {
+        try
+        {
+            return BluetoothAudio.ReadContainers(reportProblem);
+        }
+        catch (Exception exception)
+        {
+            reportProblem(exception, "Failed to read which devices have audio.");
+            return [];
+        }
+    }
+
     internal static async Task<DeviceInformationCollection> FindPairedAsync(string selector, CancellationToken ct) =>
-        await DeviceInformation.FindAllAsync(selector, [AepContainerId], DeviceInformationKind.AssociationEndpoint).AsTask(ct);
+        await DeviceInformation.FindAllAsync(selector, [AepContainerId, AepIsConnected, AepAddress], DeviceInformationKind.AssociationEndpoint).AsTask(ct);
 
     /// <summary>Classic and BLE sides of the same device share a key.</summary>
     internal static string ReadKey(DeviceInformation info) => ReadContainer(info)?.ToString() ?? info.Id;
@@ -190,42 +227,42 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
     private static DateTimeOffset? Latest(DateTimeOffset? first, DateTimeOffset? second) =>
         first is null || second > first ? second ?? first : first;
 
-    private async Task<int?> ReadGattBatteryAsync(BluetoothLEDevice device, CancellationToken ct)
+    private Task<int?> ReadGattBatteryAsync(BluetoothLEDevice device, CancellationToken ct) =>
+        Tolerant.ReadAsync(
+            () => RequestGattBatteryAsync(device, ct),
+            () => null,
+            BatteryTimeout, TimeProvider.System,
+            exception => reportProblem(exception, "Failed to read the battery over GATT."), ct);
+
+    private static async Task<int?> RequestGattBatteryAsync(BluetoothLEDevice device, CancellationToken ct)
     {
         // Uncached, the read would try to wake a disconnected device.
         var mode = device.ConnectionStatus == BluetoothConnectionStatus.Connected
             ? BluetoothCacheMode.Uncached
             : BluetoothCacheMode.Cached;
+        var services = await device.GetGattServicesForUuidAsync(GattServiceUuids.Battery, mode).AsTask(ct);
         try
         {
-            var services = await device.GetGattServicesForUuidAsync(GattServiceUuids.Battery, mode).AsTask(ct);
-            try
+            foreach (var service in services.Services)
             {
-                foreach (var service in services.Services)
+                var found = await service.GetCharacteristicsForUuidAsync(GattCharacteristicUuids.BatteryLevel, mode).AsTask(ct);
+                foreach (var characteristic in found.Characteristics)
                 {
-                    var found = await service.GetCharacteristicsForUuidAsync(GattCharacteristicUuids.BatteryLevel, mode).AsTask(ct);
-                    foreach (var characteristic in found.Characteristics)
+                    var read = await characteristic.ReadValueAsync(mode).AsTask(ct);
+                    if (read.Status == GattCommunicationStatus.Success && read.Value.Length > 0
+                        && DataReader.FromBuffer(read.Value).ReadByte() is <= 100 and var percent)
                     {
-                        var read = await characteristic.ReadValueAsync(mode).AsTask(ct);
-                        if (read.Status == GattCommunicationStatus.Success && read.Value.Length > 0
-                            && DataReader.FromBuffer(read.Value).ReadByte() is <= 100 and var percent)
-                        {
-                            return percent;
-                        }
+                        return percent;
                     }
                 }
             }
-            finally
-            {
-                foreach (var service in services.Services)
-                {
-                    service.Dispose();
-                }
-            }
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        finally
         {
-            reportProblem(exception, "Failed to read the battery over GATT.");
+            foreach (var service in services.Services)
+            {
+                service.Dispose();
+            }
         }
 
         return null;

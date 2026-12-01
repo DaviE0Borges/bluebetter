@@ -13,16 +13,16 @@ internal static class BluetoothAudio
     // When disconnected, the endpoint becomes "Unplugged" instead of disappearing.
     private const DEVICE_STATE Reachable = DEVICE_STATE.DEVICE_STATE_ACTIVE | DEVICE_STATE.DEVICE_STATE_UNPLUGGED;
 
-    public static HashSet<Guid> ReadContainers() =>
-        [.. Find(EDataFlow.eAll, Reachable).Select(e => e.ContainerId)];
+    public static HashSet<Guid> ReadContainers(Action<Exception?, string> reportProblem) =>
+        [.. Find(EDataFlow.eAll, Reachable, reportProblem).Select(e => e.ContainerId)];
 
-    public static bool HasActiveOutput(Guid containerId) =>
-        Find(EDataFlow.eRender, DEVICE_STATE.DEVICE_STATE_ACTIVE).Any(e => e.ContainerId == containerId);
+    public static bool HasActiveOutput(Guid containerId, Action<Exception?, string> reportProblem) =>
+        Find(EDataFlow.eRender, DEVICE_STATE.DEVICE_STATE_ACTIVE, reportProblem).Any(e => e.ContainerId == containerId);
 
-    public static void RequestConnect(Guid containerId)
+    public static void RequestConnect(Guid containerId, Action<Exception?, string> reportProblem)
     {
         var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
-        var driverIds = Find(EDataFlow.eAll, Reachable)
+        var driverIds = Find(EDataFlow.eAll, Reachable, reportProblem)
             .Where(e => e.ContainerId == containerId)
             .Select(e => ReadDriverId(e.Endpoint))
             .Distinct(StringComparer.OrdinalIgnoreCase);
@@ -39,7 +39,8 @@ internal static class BluetoothAudio
         }
     }
 
-    private static List<(IMMDevice Endpoint, Guid ContainerId)> Find(EDataFlow flow, DEVICE_STATE states)
+    private static List<(IMMDevice Endpoint, Guid ContainerId)> Find(
+        EDataFlow flow, DEVICE_STATE states, Action<Exception?, string> reportProblem)
     {
         var key = new PROPERTYKEY
         {
@@ -49,10 +50,17 @@ internal static class BluetoothAudio
         var found = new List<(IMMDevice, Guid)>();
         foreach (var endpoint in WindowsAudio.Enumerate((IMMDeviceEnumerator)new MMDeviceEnumerator(), flow, states))
         {
-            endpoint.OpenPropertyStore(STGM.STGM_READ, out var properties);
-            if (PropertyReader.ReadGuid(properties, key) is { } containerId)
+            try
             {
-                found.Add((endpoint, containerId));
+                endpoint.OpenPropertyStore(STGM.STGM_READ, out var properties);
+                if (PropertyReader.ReadGuid(properties, key) is { } containerId)
+                {
+                    found.Add((endpoint, containerId));
+                }
+            }
+            catch (Exception exception)
+            {
+                reportProblem(exception, "Failed to read an audio device's identity.");
             }
         }
 
