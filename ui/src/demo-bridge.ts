@@ -4,7 +4,7 @@ const NEARBY: Discovery['devices'] = [{ id: 'keyboard', name: 'Keyboard K1', kin
 
 const INITIAL: Panel = {
   preferences: DEFAULT_PREFERENCES,
-  deviceSettings: { names: {}, switchOnConnect: [] },
+  deviceSettings: { names: {}, switchOnConnect: [], hiddenAudio: ['o5'] },
   readyVersion: null,
   platform: { name: 'Windows', audioUsages: ['general', 'communications'], hasTaskbarStrip: true },
   wireless: [
@@ -94,6 +94,10 @@ export const createDemoBridge = (delayMs = 350): Bridge => {
     setSwitchOnConnect: async (deviceId, isOn) => {
       const others = panel.deviceSettings.switchOnConnect.filter((id) => id !== deviceId)
       panel = { ...panel, deviceSettings: { ...panel.deviceSettings, switchOnConnect: isOn ? [...others, deviceId] : others } }
+    },
+    setAudioHidden: async (deviceId, isHidden) => {
+      const others = panel.deviceSettings.hiddenAudio.filter((id) => id !== deviceId)
+      panel = { ...panel, deviceSettings: { ...panel.deviceSettings, hiddenAudio: isHidden ? [...others, deviceId] : others } }
     },
   }
 }

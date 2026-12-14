@@ -168,11 +168,11 @@ fieldset {
   grid-column: 2 / -1;
 }
 
-.others {
+.fold {
   margin-top: 4px;
 }
 
-.others-toggle {
+.fold-toggle {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -184,7 +184,7 @@ fieldset {
   cursor: pointer;
 }
 
-.others-toggle:hover {
+.fold-toggle:hover {
   color: var(--ink);
 }
 
@@ -199,12 +199,12 @@ fieldset {
   transition: rotate 320ms var(--spring);
 }
 
-.others[data-open='true'] .chevron {
+.fold[data-open='true'] .chevron {
   rotate: 90deg;
 }
 
 /* A row from 0fr to 1fr opens to the height of its content, whatever that is. */
-.others-fold {
+.fold-body {
   display: grid;
   grid-template-rows: 0fr;
   visibility: hidden;
@@ -213,12 +213,12 @@ fieldset {
     visibility 260ms;
 }
 
-.others[data-open='true'] .others-fold {
+.fold[data-open='true'] .fold-body {
   grid-template-rows: 1fr;
   visibility: visible;
 }
 
-.others-content {
+.fold-content {
   min-height: 0;
   overflow: hidden;
   opacity: 0;
@@ -231,7 +231,7 @@ fieldset {
     translate 320ms var(--spring);
 }
 
-.others[data-open='true'] .others-content {
+.fold[data-open='true'] .fold-content {
   opacity: 1;
   scale: 1;
   translate: 0;
@@ -732,6 +732,35 @@ h2 {
   cursor: progress;
 }
 
+/* Shown on demand, so the list stays about the cables. */
+.row .hide {
+  flex: none;
+  margin-left: auto;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-quiet);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.row:hover .hide,
+.row .hide:focus-visible {
+  opacity: 1;
+}
+
+.hidden-audio li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  color: var(--ink-quiet);
+}
+
+.hidden-audio .action {
+  flex: none;
+  margin-left: auto;
+}
+
 .device-name {
   display: grid;
   min-width: 0;
@@ -773,8 +802,8 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   .cable,
   .chevron,
-  .others-fold,
-  .others-content {
+  .fold-body,
+  .fold-content {
     transition: none;
   }
 }

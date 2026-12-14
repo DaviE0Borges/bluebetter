@@ -48,6 +48,8 @@ export const panelSchema = z.object({
     names: z.record(z.string(), z.string()),
     /** Devices that become the default output when they connect. */
     switchOnConnect: z.array(z.string()),
+    /** Audio endpoints left out of the panel; the system still uses them. */
+    hiddenAudio: z.array(z.string()),
   }),
   /** What the platform supports, so the panel offers only what works there. */
   platform: z.object({ name: z.string(), audioUsages: z.array(audioUsage), hasTaskbarStrip: z.boolean() }),
@@ -116,4 +118,6 @@ export type Bridge = {
   /** Null brings back the name the system gives it. */
   renameDevice: (deviceId: string, name: string | null) => Promise<void>
   setSwitchOnConnect: (deviceId: string, isOn: boolean) => Promise<void>
+  /** Takes an audio endpoint out of the panel, or brings it back. */
+  setAudioHidden: (deviceId: string, isHidden: boolean) => Promise<void>
 }

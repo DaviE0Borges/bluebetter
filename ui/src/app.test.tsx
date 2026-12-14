@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './app'
-import type { Bridge } from './bridge'
+import type { Bridge, Panel } from './bridge'
 import { DEFAULT_PREFERENCES } from './bridge'
 import { createDemoBridge } from './demo-bridge'
 import { createQueryClient } from './use-panel'
@@ -48,6 +48,27 @@ describe('audio switching', () => {
 
     expect((await screen.findByRole('alert')).textContent).toContain('did not confirm the switch')
     expect(isPlugged(/^Sound: .*Aurora/)).toBe(true)
+  })
+
+  it('hides an output and brings it back', async () => {
+    const user = await renderWith()
+    await user.click(screen.getByRole('button', { name: 'Hide Monitor (Display Audio)' }))
+
+    await waitFor(() => expect(screen.queryByRole('radio', { name: /^Sound: .*Display Audio/ })).toBeNull())
+    await user.click(screen.getByRole('button', { name: 'Hidden (2)' }))
+    await user.click(screen.getByRole('button', { name: 'Show Monitor (Display Audio)' }))
+    expect(await screen.findByRole('radio', { name: /^Sound: .*Display Audio/ })).toBeTruthy()
+  })
+
+  it('keeps a hidden output on screen while it is a default', async () => {
+    const readPanel = async () => {
+      const panel = await createDemoBridge(0).readPanel() as Panel
+      return { ...panel, deviceSettings: { ...panel.deviceSettings, hiddenAudio: ['o1'] } }
+    }
+    await renderWith({ readPanel })
+
+    expect(isPlugged(/^Sound: .*Aurora/)).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Hide Headphones (Aurora H1)' })).toBeNull()
   })
 
   it('keeps microphones apart from outputs', async () => {
@@ -111,7 +132,7 @@ describe('reading', () => {
   })
 
   it('gives directions when there are no devices', async () => {
-    await renderWith({ readPanel: async () => ({ audio: [], wireless: [], preferences: DEFAULT_PREFERENCES, deviceSettings: { names: {}, switchOnConnect: [] }, platform: { name: 'Windows', audioUsages: ['general'], hasTaskbarStrip: true }, readyVersion: null }) })
+    await renderWith({ readPanel: async () => ({ audio: [], wireless: [], preferences: DEFAULT_PREFERENCES, deviceSettings: { names: {}, switchOnConnect: [], hiddenAudio: [] }, platform: { name: 'Windows', audioUsages: ['general'], hasTaskbarStrip: true }, readyVersion: null }) })
     expect(screen.getByText(/No paired devices/)).toBeTruthy()
     expect(screen.getByText(/No active device/)).toBeTruthy()
   })

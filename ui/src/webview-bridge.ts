@@ -35,6 +35,7 @@ export type BridgeRequest =
   | { type: 'reconnect'; requestId: string; deviceId: string }
   | { type: 'renameDevice'; requestId: string; deviceId: string; name: string | null }
   | { type: 'setSwitchOnConnect'; requestId: string; deviceId: string; isOn: boolean }
+  | { type: 'setAudioHidden'; requestId: string; deviceId: string; isHidden: boolean }
 
 export type WebViewHost = {
   postMessage: (message: string) => void
@@ -133,6 +134,9 @@ export const createWebViewBridge = (host: WebViewHost): Bridge => {
     },
     setSwitchOnConnect: async (deviceId, isOn) => {
       await ask((requestId) => ({ type: 'setSwitchOnConnect', requestId, deviceId, isOn }))
+    },
+    setAudioHidden: async (deviceId, isHidden) => {
+      await ask((requestId) => ({ type: 'setAudioHidden', requestId, deviceId, isHidden }))
     },
   }
 }

@@ -9,6 +9,13 @@ public sealed record DeviceSettings(IReadOnlyDictionary<string, string> Names, I
 {
     public const int MaxNameLength = 40;
 
+    /// <summary>
+    /// Audio endpoints left out of the panel, by endpoint id. Only the panel hides them: the system and
+    /// switch on connect still use them. Kept when the endpoint leaves, so it comes back hidden.
+    /// Not in the constructor, so a file written before it existed still loads.
+    /// </summary>
+    public IReadOnlyList<string> HiddenAudio { get; init; } = [];
+
     public static readonly DeviceSettings Empty = new(new Dictionary<string, string>(), []);
 
     /// <summary>The panel trims the name before sending it, so spaces around it are refused, not fixed.</summary>
@@ -71,6 +78,14 @@ public sealed class DeviceSettingsStore
             SwitchOnConnect = isOn
                 ? [.. settings.SwitchOnConnect.Append(deviceId).Distinct()]
                 : [.. settings.SwitchOnConnect.Where(id => id != deviceId)],
+        });
+
+    public void SetAudioHidden(string audioId, bool isHidden) =>
+        Save(settings => settings with
+        {
+            HiddenAudio = isHidden
+                ? [.. settings.HiddenAudio.Append(audioId).Distinct()]
+                : [.. settings.HiddenAudio.Where(id => id != audioId)],
         });
 
     /// <summary>A removed device may come back with the same id; it starts over.</summary>

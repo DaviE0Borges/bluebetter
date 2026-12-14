@@ -39,6 +39,7 @@ describe('contract with the app', () => {
     void bridge.renameDevice('w', 'My X')
     void bridge.renameDevice('w', null)
     void bridge.setSwitchOnConnect('w', true)
+    void bridge.setAudioHidden('b', true)
     expect(sent).toEqual(requests)
   })
 })

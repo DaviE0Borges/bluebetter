@@ -25,7 +25,11 @@ const Glyph = ({ path }: { path: string }) => (
 
 const RECONNECT_PATH = 'M20 11a8 8 0 0 0-14.500-4.500M4 4v3h3M4 13a8 8 0 0 0 14.500 4.500M20 20v-3h-3'
 
+const HIDE_PATH =
+  'M3 3l18 18M10.600 6.100A9.800 9.800 0 0 1 12 6c5 0 8.500 4 9.500 6a14 14 0 0 1-2.700 3.400M6.600 6.600C4.500 8 3.100 10.100 2.500 12c1 2 4.500 6 9.500 6a9.600 9.600 0 0 0 5.400-1.600M9.900 9.900a3 3 0 0 0 4.200 4.200'
+
 export const ReconnectIcon = () => <Glyph path={RECONNECT_PATH} />
+export const HideIcon = () => <Glyph path={HIDE_PATH} />
 export const KindIcon = ({ kind }: { kind: DeviceKind }) => <Glyph path={KIND_PATHS[kind]} />
 export const UsageIcon = ({ usage, flow }: { usage: AudioUsage; flow: AudioFlow }) => (
   <Glyph path={flow === 'input' && usage === 'general' ? MICROPHONE_PATH : USAGE_PATHS[usage]} />

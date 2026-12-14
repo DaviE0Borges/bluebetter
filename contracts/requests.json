@@ -11,5 +11,6 @@
   {"type":"reconnect","requestId":"10","deviceId":"w"},
   {"type":"renameDevice","requestId":"11","deviceId":"w","name":"My X"},
   {"type":"renameDevice","requestId":"12","deviceId":"w","name":null},
-  {"type":"setSwitchOnConnect","requestId":"13","deviceId":"w","isOn":true}
+  {"type":"setSwitchOnConnect","requestId":"13","deviceId":"w","isOn":true},
+  {"type":"setAudioHidden","requestId":"14","deviceId":"b","isHidden":true}
 ]

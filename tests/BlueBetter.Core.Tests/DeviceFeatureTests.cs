@@ -134,10 +134,34 @@ public sealed class KeepsDeviceSettings : IDisposable
         store.Rename("headset", "Work headset");
         store.SetSwitchOnConnect("headset", true);
         store.SetSwitchOnConnect("headset", true);
+        store.SetAudioHidden("b", true);
+        store.SetAudioHidden("b", true);
 
         var reopened = Open().Current;
         Assert.Equal("Work headset", reopened.Names["headset"]);
         Assert.Equal(["headset"], reopened.SwitchOnConnect);
+        Assert.Equal(["b"], reopened.HiddenAudio);
+    }
+
+    [Fact]
+    public void ShowsAHiddenEndpointAgain()
+    {
+        var store = Open();
+        store.SetAudioHidden("b", true);
+        store.SetAudioHidden("b", false);
+        Assert.Empty(Open().Current.HiddenAudio);
+    }
+
+    [Fact]
+    public void ReadsAFileWrittenBeforeEndpointsCouldBeHidden()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(SettingsFile, """{"names":{"headset":"Work"},"switchOnConnect":[]}""");
+
+        var loaded = Open().Current;
+        Assert.Equal("Work", loaded.Names["headset"]);
+        Assert.Empty(loaded.HiddenAudio);
+        Assert.Empty(_problems);
     }
 
     [Fact]
@@ -234,6 +258,27 @@ public sealed class ChangesDeviceSettingsFromThePanel : IDisposable
             await _bridge.HandleAsync(new SetSwitchOnConnect("2", "x", true), default));
         Assert.Empty(_settings.Current.Names);
         Assert.Empty(_settings.Current.SwitchOnConnect);
+    }
+
+    [Fact]
+    public async Task HidesAnAudioEndpoint()
+    {
+        Assert.Equal(new ChangeDone("1"), await _bridge.HandleAsync(new SetAudioHidden("1", "b", true), default));
+        var panel = Assert.IsType<PanelRead>(await _bridge.HandleAsync(new ReadPanel("2"), default)).Panel;
+        Assert.Equal(["b"], panel.DeviceSettings.HiddenAudio);
+    }
+
+    [Fact]
+    public async Task RefusesToHideAnEndpointThatIsNotThereButShowsItAgain()
+    {
+        Assert.Equal(
+            new RequestFailed("1", BridgeFailure.DeviceUnavailable),
+            await _bridge.HandleAsync(new SetAudioHidden("1", "gone", true), default));
+        Assert.Empty(_settings.Current.HiddenAudio);
+
+        _settings.SetAudioHidden("gone", true);
+        Assert.Equal(new ChangeDone("2"), await _bridge.HandleAsync(new SetAudioHidden("2", "gone", false), default));
+        Assert.Empty(_settings.Current.HiddenAudio);
     }
 
     [Fact]

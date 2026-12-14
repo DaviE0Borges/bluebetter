@@ -275,7 +275,7 @@ public sealed class SpeaksTheContract
                     new("o", "Y", DeviceKind.Other, false, false, null),
                 ],
                 Sample,
-                new DeviceSettings(new Dictionary<string, string> { ["w"] = "My X" }, ["w"]),
+                new DeviceSettings(new Dictionary<string, string> { ["w"] = "My X" }, ["w"]) { HiddenAudio = ["b"] },
                 new PlatformInfo("Linux", [AudioUsage.General], false),
                 "0.4.0")),
             new ChangeDone("2"),
@@ -310,6 +310,7 @@ public sealed class SpeaksTheContract
                 new RenameDevice("11", "w", "My X"),
                 new RenameDevice("12", "w", null),
                 new SetSwitchOnConnect("13", "w", true),
+                new SetAudioHidden("14", "b", true),
             ],
             Load("requests.json").Select(r => BridgeJson.ReadRequest(r!.ToJsonString())));
 

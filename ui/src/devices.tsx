@@ -1,6 +1,6 @@
-import { useId, useState } from 'react'
 import { Battery } from './battery'
 import type { WirelessDevice } from './bridge'
+import { Fold } from './fold'
 import { KindIcon, ReconnectIcon } from './icons'
 import { usePanel, useReconnect, useSetConnected } from './use-panel'
 
@@ -77,33 +77,12 @@ const Rows = ({ devices }: { devices: WirelessDevice[] }) => (
   </ul>
 )
 
-const OtherDevices = ({ devices }: { devices: WirelessDevice[] }) => {
-  const [isOpen, setIsOpen] = useState(false)
-  const contentId = useId()
-
-  return (
-    <div className="others" data-open={isOpen}>
-      <button
-        type="button"
-        className="others-toggle"
-        aria-expanded={isOpen}
-        aria-controls={contentId}
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        <svg className="chevron" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M4 2l4 4-4 4" />
-        </svg>
-        Other paired devices ({devices.length})
-      </button>
-      <div className="others-fold" id={contentId} inert={!isOpen}>
-        <div className="others-content">
-          <p className="empty">These connect on their own when you turn them on.</p>
-          <Rows devices={devices} />
-        </div>
-      </div>
-    </div>
-  )
-}
+const OtherDevices = ({ devices }: { devices: WirelessDevice[] }) => (
+  <Fold label={`Other paired devices (${devices.length})`}>
+    <p className="empty">These connect on their own when you turn them on.</p>
+    <Rows devices={devices} />
+  </Fold>
+)
 
 export const Devices = ({ devices }: { devices: WirelessDevice[] }) => {
   const isActionable = (device: WirelessDevice) => device.isConnected || device.canToggle

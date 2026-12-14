@@ -1,7 +1,9 @@
 import type { CSSProperties } from 'react'
+import { splitByVisibility } from './audio-visibility'
 import type { AudioDevice, AudioFlow, AudioUsage } from './bridge'
-import { UsageIcon } from './icons'
-import { usePanel, useSwitchDefault } from './use-panel'
+import { Fold } from './fold'
+import { HideIcon, UsageIcon } from './icons'
+import { usePanel, useSetAudioHidden, useSwitchDefault } from './use-panel'
 
 const USAGE_LABELS: Record<AudioFlow, Record<AudioUsage, string>> = {
   output: { general: 'Sound', communications: 'Calls' },
@@ -29,14 +31,44 @@ const splitName = (name: string) => {
   return { model: match?.[2] ?? name, role: match?.[1] ?? null }
 }
 
-export const Patchbay = ({ flow, devices }: { flow: AudioFlow; devices: AudioDevice[] }) => {
+type SetAudioHidden = ReturnType<typeof useSetAudioHidden>
+
+const isChanging = (setAudioHidden: SetAudioHidden, deviceId: string) =>
+  setAudioHidden.isPending && setAudioHidden.variables.deviceId === deviceId
+
+const HiddenDevices = ({ devices, setAudioHidden }: { devices: AudioDevice[]; setAudioHidden: SetAudioHidden }) => (
+  <Fold label={`Hidden (${devices.length})`}>
+    <p className="empty">Still on in the system, only left out of this list.</p>
+    <ul className="hidden-audio">
+      {devices.map((device) => (
+        <li key={device.id}>
+          <span className="device-name" title={device.name}>{device.name}</span>
+          <button
+            type="button"
+            className="action"
+            aria-label={`Show ${device.name}`}
+            disabled={isChanging(setAudioHidden, device.id)}
+            onClick={() => setAudioHidden.mutate({ deviceId: device.id, isHidden: false })}
+          >
+            Show
+          </button>
+        </li>
+      ))}
+    </ul>
+  </Fold>
+)
+
+export const Patchbay = ({ flow, devices: all }: { flow: AudioFlow; devices: AudioDevice[] }) => {
   const switchDefault = useSwitchDefault()
-  const usages = usePanel().platform.audioUsages
+  const setAudioHidden = useSetAudioHidden()
+  const { platform, deviceSettings } = usePanel()
+  const usages = platform.audioUsages
+  const { shown: devices, hidden } = splitByVisibility(all, deviceSettings.hiddenAudio)
   const labels = USAGE_LABELS[flow]
   const height = Math.max(devices.length, MIN_ROWS) * ROW_HEIGHT
   const pending = switchDefault.isPending ? switchDefault.variables : null
 
-  if (devices.length === 0) {
+  if (all.length === 0) {
     return <p className="empty">No active device. Connect one and it shows up here.</p>
   }
 
@@ -86,6 +118,18 @@ export const Patchbay = ({ flow, devices }: { flow: AudioFlow; devices: AudioDev
                   <strong>{model}</strong>
                   {role && <small>{role}</small>}
                 </span>
+                {device.defaultFor.length === 0 && (
+                  <button
+                    type="button"
+                    className="action icon hide"
+                    aria-label={`Hide ${device.name}`}
+                    title="Hide from this list"
+                    disabled={isChanging(setAudioHidden, device.id)}
+                    onClick={() => setAudioHidden.mutate({ deviceId: device.id, isHidden: true })}
+                  >
+                    <HideIcon />
+                  </button>
+                )}
               </li>
             )
           })}
@@ -96,6 +140,8 @@ export const Patchbay = ({ flow, devices }: { flow: AudioFlow; devices: AudioDev
           The system did not confirm the switch. Check that the device is still on and try again.
         </p>
       )}
+      {setAudioHidden.isError && <p className="alert" role="alert">The change was not saved. Try again.</p>}
+      {hidden.length > 0 && <HiddenDevices devices={hidden} setAudioHidden={setAudioHidden} />}
     </>
   )
 }

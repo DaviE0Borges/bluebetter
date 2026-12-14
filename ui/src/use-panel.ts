@@ -87,6 +87,10 @@ export const useSetSwitchOnConnect = () =>
   useChange('setSwitchOnConnect', (bridge, change: { deviceId: string; isOn: boolean }) =>
     bridge.setSwitchOnConnect(change.deviceId, change.isOn))
 
+export const useSetAudioHidden = () =>
+  useChange('setAudioHidden', (bridge, change: { deviceId: string; isHidden: boolean }) =>
+    bridge.setAudioHidden(change.deviceId, change.isHidden))
+
 export const useInstallUpdate = () => useChange('installUpdate', (bridge, _: void) => bridge.installUpdate())
 
 export const useSetDiscovery = () =>

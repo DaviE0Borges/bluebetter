@@ -16,6 +16,7 @@ namespace BlueBetter.Core;
 [JsonDerivedType(typeof(Reconnect), "reconnect")]
 [JsonDerivedType(typeof(RenameDevice), "renameDevice")]
 [JsonDerivedType(typeof(SetSwitchOnConnect), "setSwitchOnConnect")]
+[JsonDerivedType(typeof(SetAudioHidden), "setAudioHidden")]
 public abstract record BridgeRequest(string RequestId);
 
 public sealed record ReadPanel(string RequestId) : BridgeRequest(RequestId);
@@ -42,6 +43,9 @@ public sealed record Reconnect(string RequestId, string DeviceId) : BridgeReques
 public sealed record RenameDevice(string RequestId, string DeviceId, string? Name) : BridgeRequest(RequestId);
 
 public sealed record SetSwitchOnConnect(string RequestId, string DeviceId, bool IsOn) : BridgeRequest(RequestId);
+
+/// <param name="DeviceId">An audio endpoint, not a wireless device.</param>
+public sealed record SetAudioHidden(string RequestId, string DeviceId, bool IsHidden) : BridgeRequest(RequestId);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(PanelRead), "panel")]
@@ -139,6 +143,7 @@ public sealed class Bridge(
                     change,
                     await ChangeSettingsAsync(
                         change.DeviceId, () => deviceSettings.SetSwitchOnConnect(change.DeviceId, change.IsOn), ct)),
+                SetAudioHidden change => ToMessage(change, SetAudioHidden(change)),
                 SavePreferences change => Do(change, () => preferences.Save(change.Preferences)),
                 AnswerPairing change => Do(change, () => pairing.AnswerPrompt(change.IsAccepted)),
                 SetDiscovery change => Do(change, change.IsSearching ? pairing.StartDiscovery : pairing.StopDiscovery),
@@ -170,6 +175,23 @@ public sealed class Bridge(
         change.Name is not null && !DeviceSettings.IsValidName(change.Name)
             ? Task.FromResult(ChangeResult.Invalid)
             : ChangeSettingsAsync(change.DeviceId, () => deviceSettings.Rename(change.DeviceId, change.Name), ct);
+
+    private ChangeResult SetAudioHidden(SetAudioHidden change)
+    {
+        var result = CanSetAudioHidden(change);
+        if (result == ChangeResult.Done)
+        {
+            deviceSettings.SetAudioHidden(change.DeviceId, change.IsHidden);
+        }
+
+        return result;
+    }
+
+    /// <summary>Only an endpoint on screen can be hidden; showing one again always works, even after it left.</summary>
+    private ChangeResult CanSetAudioHidden(SetAudioHidden change) =>
+        !change.IsHidden || audio.ReadDevices().Any(d => d.Id == change.DeviceId)
+            ? ChangeResult.Done
+            : ChangeResult.DeviceUnavailable;
 
     /// <summary>Settings are kept only for paired devices.</summary>
     private async Task<ChangeResult> ChangeSettingsAsync(string deviceId, Action change, CancellationToken ct)

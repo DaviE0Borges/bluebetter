@@ -188,7 +188,7 @@ describe('battery', () => {
         audio: [],
         wireless: [{ id: 'x', name: 'X', kind: 'mouse', isConnected: true, canToggle: false, batteryPercent, lastConnected: null }],
         preferences: DEFAULT_PREFERENCES,
-        deviceSettings: { names: {}, switchOnConnect: [] },
+        deviceSettings: { names: {}, switchOnConnect: [], hiddenAudio: [] },
         platform: { name: 'Windows', audioUsages: ['general'], hasTaskbarStrip: true },
         readyVersion: null,
       })
