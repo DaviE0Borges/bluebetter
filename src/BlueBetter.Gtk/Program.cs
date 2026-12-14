@@ -134,7 +134,8 @@ internal static class Program
             _control = new DeviceControl(_audio, wireless, _pairing, TimeProvider.System);
             _monitor = new DeviceMonitor(wireless, TimeProvider.System, fail);
             _switcher = new SwitchOnConnect(_audio, wireless, _control, _deviceSettings, TimeProvider.System, fail);
-            _notifier = new LinuxNotifier(ApplicationId, fail);
+            // A desktop without a notification service is a limit of the desktop, like one without a tray, not a failure.
+            _notifier = new LinuxNotifier(ApplicationId, warn);
             _alerts = new LowBatteryAlerts(() => _preferences.Current, _notifier, fail);
             var bridge = new Bridge(
                 _audio, wireless, _pairing, _control, _preferences, _deviceSettings,
