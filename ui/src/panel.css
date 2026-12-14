@@ -274,6 +274,61 @@ fieldset {
   color: var(--alert);
 }
 
+.action.icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
+}
+
+.action.icon .glyph {
+  width: 18px;
+  height: 18px;
+}
+
+.action.icon[data-pending='true'] .glyph {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action.icon[data-pending='true'] .glyph {
+    animation: none;
+  }
+}
+
+.row-switch {
+  grid-column: 2 / -1;
+  margin: 4px 0 0;
+  color: var(--ink-quiet);
+  font-size: 13px;
+}
+
+.name-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.text {
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--groove);
+  color: var(--ink);
+}
+
+.text[aria-invalid='true'] {
+  border-color: var(--alert);
+}
+
 .top {
   display: flex;
   align-items: center;

@@ -13,6 +13,9 @@ namespace BlueBetter.Core;
 [JsonDerivedType(typeof(AnswerPairing), "answerPairing")]
 [JsonDerivedType(typeof(Unpair), "unpair")]
 [JsonDerivedType(typeof(InstallUpdate), "installUpdate")]
+[JsonDerivedType(typeof(Reconnect), "reconnect")]
+[JsonDerivedType(typeof(RenameDevice), "renameDevice")]
+[JsonDerivedType(typeof(SetSwitchOnConnect), "setSwitchOnConnect")]
 public abstract record BridgeRequest(string RequestId);
 
 public sealed record ReadPanel(string RequestId) : BridgeRequest(RequestId);
@@ -33,6 +36,13 @@ public sealed record Unpair(string RequestId, string DeviceId) : BridgeRequest(R
 
 public sealed record InstallUpdate(string RequestId) : BridgeRequest(RequestId);
 
+public sealed record Reconnect(string RequestId, string DeviceId) : BridgeRequest(RequestId);
+
+/// <param name="Name">Null brings back the name the system gives it.</param>
+public sealed record RenameDevice(string RequestId, string DeviceId, string? Name) : BridgeRequest(RequestId);
+
+public sealed record SetSwitchOnConnect(string RequestId, string DeviceId, bool IsOn) : BridgeRequest(RequestId);
+
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(PanelRead), "panel")]
 [JsonDerivedType(typeof(ChangeDone), "done")]
@@ -50,6 +60,7 @@ public sealed record Panel(
     IReadOnlyList<AudioDevice> Audio,
     IReadOnlyList<WirelessDevice> Wireless,
     Preferences Preferences,
+    DeviceSettings DeviceSettings,
     PlatformInfo Platform,
     string? ReadyVersion);
 
@@ -73,6 +84,7 @@ public enum BridgeFailure
     NotConfirmed,
     Refused,
     Unreachable,
+    Invalid,
     Unexpected,
 }
 
@@ -99,6 +111,7 @@ public sealed class Bridge(
     IPairingSystem pairing,
     DeviceControl control,
     PreferencesStore preferences,
+    DeviceSettingsStore deviceSettings,
     PlatformInfo platform,
     Action<Exception, BridgeRequest> reportError,
     UpdateMonitor? updates = null)
@@ -112,14 +125,20 @@ public sealed class Bridge(
                 ReadPanel => new PanelRead(
                     request.RequestId,
                     new Panel(
-                        audio.ReadDevices(), await wireless.ReadDevicesAsync(ct), preferences.Current, platform,
-                        updates?.ReadyVersion)),
+                        audio.ReadDevices(), await wireless.ReadDevicesAsync(ct), preferences.Current,
+                        deviceSettings.Current, platform, updates?.ReadyVersion)),
                 SwitchDefault change => ToMessage(
                     change, await control.SwitchDefaultAsync(change.DeviceId, change.Usage, ct)),
                 SetConnected change => ToMessage(
                     change, await control.SetConnectedAsync(change.DeviceId, change.IsConnected, ct)),
                 Pair change => ToMessage(change, await control.PairAsync(change.DeviceId, ct)),
-                Unpair change => ToMessage(change, await control.UnpairAsync(change.DeviceId, ct)),
+                Unpair change => ToMessage(change, await UnpairAsync(change.DeviceId, ct)),
+                Reconnect change => ToMessage(change, await control.ReconnectAsync(change.DeviceId, ct)),
+                RenameDevice change => ToMessage(change, await RenameAsync(change, ct)),
+                SetSwitchOnConnect change => ToMessage(
+                    change,
+                    await ChangeSettingsAsync(
+                        change.DeviceId, () => deviceSettings.SetSwitchOnConnect(change.DeviceId, change.IsOn), ct)),
                 SavePreferences change => Do(change, () => preferences.Save(change.Preferences)),
                 AnswerPairing change => Do(change, () => pairing.AnswerPrompt(change.IsAccepted)),
                 SetDiscovery change => Do(change, change.IsSearching ? pairing.StartDiscovery : pairing.StopDiscovery),
@@ -136,6 +155,34 @@ public sealed class Bridge(
         }
     }
 
+    private async Task<ChangeResult> UnpairAsync(string deviceId, CancellationToken ct)
+    {
+        var result = await control.UnpairAsync(deviceId, ct);
+        if (result == ChangeResult.Done)
+        {
+            deviceSettings.Forget(deviceId);
+        }
+
+        return result;
+    }
+
+    private Task<ChangeResult> RenameAsync(RenameDevice change, CancellationToken ct) =>
+        change.Name is not null && !DeviceSettings.IsValidName(change.Name)
+            ? Task.FromResult(ChangeResult.Invalid)
+            : ChangeSettingsAsync(change.DeviceId, () => deviceSettings.Rename(change.DeviceId, change.Name), ct);
+
+    /// <summary>Settings are kept only for paired devices.</summary>
+    private async Task<ChangeResult> ChangeSettingsAsync(string deviceId, Action change, CancellationToken ct)
+    {
+        if ((await wireless.ReadDevicesAsync(ct)).All(d => d.Id != deviceId))
+        {
+            return ChangeResult.DeviceUnavailable;
+        }
+
+        change();
+        return ChangeResult.Done;
+    }
+
     private static ChangeDone Do(BridgeRequest request, Action action)
     {
         action();
@@ -150,6 +197,7 @@ public sealed class Bridge(
         ChangeResult.NotConfirmed => new RequestFailed(request.RequestId, BridgeFailure.NotConfirmed),
         ChangeResult.Refused => new RequestFailed(request.RequestId, BridgeFailure.Refused),
         ChangeResult.Unreachable => new RequestFailed(request.RequestId, BridgeFailure.Unreachable),
+        ChangeResult.Invalid => new RequestFailed(request.RequestId, BridgeFailure.Invalid),
         _ => throw new NotSupportedException(result.ToString()),
     };
 }

@@ -110,6 +110,10 @@ internal static class Program
         private readonly DeviceControl _control;
         private readonly DeviceMonitor _monitor;
         private readonly PreferencesStore _preferences;
+        private readonly DeviceSettingsStore _deviceSettings;
+        private readonly SwitchOnConnect _switcher;
+        private readonly LinuxNotifier _notifier;
+        private readonly LowBatteryAlerts _alerts;
         private readonly PanelWindow _panel;
         private readonly StatusIcon? _icon;
         private readonly SynchronizationContext _ui;
@@ -118,18 +122,22 @@ internal static class Program
         {
             _ui = SynchronizationContext.Current ?? throw new InvalidOperationException("There is no GTK context.");
             Action<Exception?, string> warn = (exception, problem) => Log.Warning(exception, "{Problem}", problem);
+            Action<Exception?, string> fail = (exception, problem) => Log.Error(exception, "{Problem}", problem);
 
             // Off the GTK thread: waiting here for something that resumes here would never end.
             _bluez = Task.Run(() => Bluez.ConnectAsync(warn)).GetAwaiter().GetResult();
             _audio = new LinuxAudio(warn);
-            var wireless = new LinuxWireless(_bluez, _audio, warn);
+            _deviceSettings = new DeviceSettingsStore(Path.Combine(folder, "devices.json"), warn);
+            var wireless = new NamedWireless(new LinuxWireless(_bluez, _audio, warn), _deviceSettings);
             _pairing = new LinuxPairing(_bluez, warn);
             _preferences = new PreferencesStore(Path.Combine(folder, "preferences.json"), CreateStartup(), warn);
             _control = new DeviceControl(_audio, wireless, _pairing, TimeProvider.System);
-            _monitor = new DeviceMonitor(
-                wireless, TimeProvider.System, (exception, problem) => Log.Error(exception, "{Problem}", problem));
+            _monitor = new DeviceMonitor(wireless, TimeProvider.System, fail);
+            _switcher = new SwitchOnConnect(_audio, wireless, _control, _deviceSettings, TimeProvider.System, fail);
+            _notifier = new LinuxNotifier(ApplicationId, fail);
+            _alerts = new LowBatteryAlerts(() => _preferences.Current, _notifier, fail);
             var bridge = new Bridge(
-                _audio, wireless, _pairing, _control, _preferences,
+                _audio, wireless, _pairing, _control, _preferences, _deviceSettings,
                 new PlatformInfo("Linux", _audio.Usages, HasTaskbarStrip: false),
                 (exception, request) => Log.Error(exception, "{Request} failed", request.GetType().Name));
 
@@ -152,6 +160,8 @@ internal static class Program
             _icon?.Dispose();
             _panel.Dispose();
             _monitor.Dispose();
+            _switcher.Dispose();
+            _notifier.Dispose();
             _control.Dispose();
             _pairing.Dispose();
             _audio.Dispose();
@@ -203,9 +213,20 @@ internal static class Program
             {
                 _panel.Send(new DevicesChanged());
                 OnUi(Redraw);
+                _alerts.Check(_monitor.Connected);
+                _ = _switcher.UpdateAsync(_monitor.Connected);
+            };
+            _deviceSettings.Changed += (_, _) =>
+            {
+                _panel.Send(new DevicesChanged());
+                _monitor.Refresh();
             };
             _bluez.Changed += (_, _) => _monitor.Refresh();
-            _audio.Changed += (_, _) => _panel.Send(new DevicesChanged());
+            _audio.Changed += (_, _) =>
+            {
+                _panel.Send(new DevicesChanged());
+                _ = _switcher.AudioChangedAsync();
+            };
             if (_icon is not null)
             {
                 _icon.Activated += (_, _) => OnUi(_panel.Toggle);

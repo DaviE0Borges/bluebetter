@@ -188,10 +188,88 @@ describe('battery', () => {
         audio: [],
         wireless: [{ id: 'x', name: 'X', kind: 'mouse', isConnected: true, canToggle: false, batteryPercent, lastConnected: null }],
         preferences: DEFAULT_PREFERENCES,
+        deviceSettings: { names: {}, switchOnConnect: [] },
         platform: { name: 'Windows', audioUsages: ['general'], hasTaskbarStrip: true },
         readyVersion: null,
       })
       const { container } = await openTab('Home', { readPanel })
       expect(container.querySelector('.battery-icon')?.getAttribute('data-level')).toBe(level)
     })
+})
+
+describe('reconnecting', () => {
+  it('reconnects a connected device from the home tab', async () => {
+    const reconnect = vi.fn(async (_deviceId: string) => {})
+    const { user } = await openTab('Home', { reconnect })
+    await user.click(screen.getByRole('button', { name: 'Reconnect Aurora H1' }))
+
+    expect(reconnect).toHaveBeenCalledExactlyOnceWith('headset')
+    expect(screen.queryByRole('button', { name: 'Reconnect Pebble Speaker' })).toBeNull()
+  })
+
+  it('says so when the device does not come back', async () => {
+    const { user } = await openTab('Home', { reconnect: fail('notConfirmed') })
+    await user.click(screen.getByRole('button', { name: 'Reconnect Aurora H1' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('did not come back')
+  })
+})
+
+describe('renaming a device', () => {
+  it('saves the trimmed name and shows it', async () => {
+    const renameDevice = vi.fn(createDemoBridge(0).renameDevice)
+    const { user } = await openTab('Bluetooth', { renameDevice })
+    await user.click(screen.getByRole('button', { name: 'Rename Pebble Speaker' }))
+    const field = screen.getByRole('textbox', { name: 'Name in BlueBetter' })
+    await user.clear(field)
+    await user.type(field, '  Desk speaker {Enter}')
+
+    expect(renameDevice).toHaveBeenCalledExactlyOnceWith('speaker', 'Desk speaker')
+  })
+
+  it('does not save an empty name', async () => {
+    const renameDevice = vi.fn(async () => {})
+    const { user } = await openTab('Bluetooth', { renameDevice })
+    await user.click(screen.getByRole('button', { name: 'Rename Pebble Speaker' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Name in BlueBetter' }))
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true)
+    expect(screen.getByText(/Use 1 to 40 characters/)).toBeTruthy()
+    expect(renameDevice).not.toHaveBeenCalled()
+  })
+
+  it('brings back the system name', async () => {
+    const renameDevice = vi.fn(async (_deviceId: string, _name: string | null) => {})
+    const demo = createDemoBridge(0)
+    await demo.renameDevice('speaker', 'Desk speaker')
+    const { user } = await openTab('Bluetooth', { readPanel: demo.readPanel, renameDevice })
+    await user.click(screen.getByRole('button', { name: 'Rename Desk speaker' }))
+    await user.click(screen.getByRole('button', { name: 'Use system name' }))
+
+    expect(renameDevice).toHaveBeenCalledExactlyOnceWith('speaker', null)
+  })
+})
+
+describe('switching sound on connect', () => {
+  it('is offered only for audio devices, and saved per device', async () => {
+    const setSwitchOnConnect = vi.fn(async (_deviceId: string, _isOn: boolean) => {})
+    const { user } = await openTab('Bluetooth', { setSwitchOnConnect })
+    expect(screen.queryByRole('switch', { name: 'Use Swift Mouse for sound when it connects' })).toBeNull()
+
+    await user.click(screen.getByRole('switch', { name: 'Use Pebble Speaker for sound when it connects' }))
+    expect(setSwitchOnConnect).toHaveBeenCalledExactlyOnceWith('speaker', true)
+  })
+})
+
+describe('low battery notification', () => {
+  it('can be turned off, and survives restoring the look', async () => {
+    const { user } = await openTab('Customize')
+    const toggle = () => screen.getByRole<HTMLInputElement>('switch', { name: 'Notify when the battery is low' })
+    expect(toggle().checked).toBe(true)
+    await user.click(toggle())
+    await user.click(screen.getByRole('radio', { name: 'Light' }))
+    await user.click(screen.getByRole('button', { name: 'Restore default look' }))
+
+    await waitFor(() => expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Dark' }).checked).toBe(true))
+    expect(toggle().checked).toBe(false)
+  })
 })

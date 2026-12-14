@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import { Battery } from './battery'
 import type { WirelessDevice } from './bridge'
-import { KindIcon } from './icons'
-import { usePanel, useSetConnected } from './use-panel'
+import { KindIcon, ReconnectIcon } from './icons'
+import { usePanel, useReconnect, useSetConnected } from './use-panel'
 
 const describeBattery = ({ batteryPercent, isConnected }: WirelessDevice) => {
   if (batteryPercent === null) return 'Battery not reported'
@@ -11,6 +11,8 @@ const describeBattery = ({ batteryPercent, isConnected }: WirelessDevice) => {
 
 const DeviceRow = ({ device }: { device: WirelessDevice }) => {
   const setConnected = useSetConnected()
+  const reconnect = useReconnect()
+  const isBusy = setConnected.isPending || reconnect.isPending
   const { lowBatteryPercent } = usePanel().preferences
   const { isConnected, batteryPercent } = device
   const action = isConnected ? 'Disconnect' : 'Connect'
@@ -27,16 +29,34 @@ const DeviceRow = ({ device }: { device: WirelessDevice }) => {
         </span>
       </div>
       {device.canToggle && (
-        <button
-          type="button"
-          className="action"
-          data-primary={!isConnected}
-          aria-label={`${action} ${device.name}`}
-          disabled={setConnected.isPending}
-          onClick={() => setConnected.mutate({ deviceId: device.id, isConnected: !isConnected })}
-        >
-          {setConnected.isPending ? busyAction : action}
-        </button>
+        <div className="buttons">
+          {isConnected && (
+            <button
+              type="button"
+              className="action icon"
+              aria-label={`Reconnect ${device.name}`}
+              title={reconnect.isPending ? 'Reconnecting…' : 'Reconnect, if the sound is stuck or silent'}
+              data-pending={reconnect.isPending}
+              disabled={isBusy}
+              onClick={() => reconnect.mutate(device.id)}
+            >
+              <ReconnectIcon />
+            </button>
+          )}
+          <button
+            type="button"
+            className="action"
+            data-primary={!isConnected}
+            aria-label={`${action} ${device.name}`}
+            disabled={isBusy}
+            onClick={() => setConnected.mutate({ deviceId: device.id, isConnected: !isConnected })}
+          >
+            {setConnected.isPending ? busyAction : reconnect.isPending ? 'Reconnecting…' : action}
+          </button>
+        </div>
+      )}
+      {reconnect.isError && (
+        <p className="alert" role="alert">The device did not come back. Turn it on, bring it closer, and connect it again.</p>
       )}
       {setConnected.isError && (
         <p className="alert" role="alert">

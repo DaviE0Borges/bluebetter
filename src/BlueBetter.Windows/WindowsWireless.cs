@@ -79,6 +79,18 @@ public sealed class WindowsWireless(WindowsSettings settings, Action<Exception?,
         return !isConnected || (pairing.ContainerId is { } id && BluetoothAudio.HasActiveOutput(id, reportProblem));
     }
 
+    /// <summary>The audio endpoints share the device's ContainerId, which is also its id here.</summary>
+    public IReadOnlyList<AudioDevice> FindAudio(WirelessDevice device, IReadOnlyList<AudioDevice> audio)
+    {
+        if (!Guid.TryParse(device.Id, out var containerId))
+        {
+            return [];
+        }
+
+        var ids = BluetoothAudio.ReadActiveEndpointIds(containerId, reportProblem);
+        return [.. audio.Where(a => ids.Contains(a.Id))];
+    }
+
     private async Task<Pairing?> FindClassicAsync(string key, CancellationToken ct) =>
         (await ReadClassicAsync(ct)).FirstOrDefault(p => p.Key == key);
 

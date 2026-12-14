@@ -89,7 +89,7 @@ public sealed class WindowsAudio : IAudioSystem, IDisposable
     private static EDataFlow ToNative(AudioFlow flow) =>
         flow == AudioFlow.Output ? EDataFlow.eRender : EDataFlow.eCapture;
 
-    private static unsafe string ReadId(IMMDevice endpoint)
+    internal static unsafe string ReadId(IMMDevice endpoint)
     {
         endpoint.GetId(out var id);
         try

@@ -1,8 +1,19 @@
-import { useState } from 'react'
-import type { Discovery, FailureReason, WirelessDevice } from './bridge'
+import { useId, useState, type FormEvent } from 'react'
+import { isValidName, MAX_NAME_LENGTH, type Discovery, type FailureReason, type WirelessDevice } from './bridge'
 import { KindIcon } from './icons'
 import { byMostRecent, describeLastConnected } from './last-connected'
-import { failureReason, usePair, usePairingAnswer, usePairingPrompt, useDiscovery, useSetDiscovery, useUnpair } from './use-panel'
+import {
+  failureReason,
+  usePair,
+  usePairingAnswer,
+  usePairingPrompt,
+  useDiscovery,
+  usePanel,
+  useRenameDevice,
+  useSetDiscovery,
+  useSetSwitchOnConnect,
+  useUnpair,
+} from './use-panel'
 
 const PAIR_ERRORS: Partial<Record<FailureReason, string>> = {
   refused: 'Pairing was refused. Check the code and try again.',
@@ -99,8 +110,80 @@ const PairNew = () => {
   )
 }
 
+const RenameForm = ({ device, onClose }: { device: WirelessDevice; onClose: () => void }) => {
+  const rename = useRenameDevice()
+  const isRenamed = device.id in usePanel().deviceSettings.names
+  const [draft, setDraft] = useState(device.name)
+  const name = draft.trim()
+  const isInvalid = !isValidName(name)
+  const hintId = useId()
+
+  const save = (newName: string | null) => rename.mutate({ deviceId: device.id, name: newName }, { onSuccess: onClose })
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (!isInvalid) save(name)
+  }
+
+  return (
+    <form className="confirm" aria-label={`Rename ${device.name}`} onSubmit={submit}>
+      <label className="name-field">
+        <span>Name in BlueBetter</span>
+        <input
+          type="text"
+          className="text"
+          value={draft}
+          maxLength={MAX_NAME_LENGTH}
+          spellCheck={false}
+          autoFocus
+          aria-invalid={isInvalid}
+          aria-describedby={hintId}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+      </label>
+      <p className="empty" id={hintId}>
+        {isInvalid ? `Use 1 to ${MAX_NAME_LENGTH} characters.` : 'Your system keeps its own name.'}
+      </p>
+      <div className="buttons">
+        <button type="submit" className="action" data-primary disabled={isInvalid || rename.isPending}>Save</button>
+        {isRenamed && (
+          <button type="button" className="action" disabled={rename.isPending} onClick={() => save(null)}>
+            Use system name
+          </button>
+        )}
+        <button type="button" className="action" disabled={rename.isPending} onClick={onClose}>Cancel</button>
+      </div>
+      {rename.isError && <p className="alert" role="alert">The name was not saved. Try again.</p>}
+    </form>
+  )
+}
+
+const hasAudio = (device: WirelessDevice) => device.kind === 'headphones' || device.kind === 'speaker'
+
+const SwitchOnConnectField = ({ device }: { device: WirelessDevice }) => {
+  const setSwitchOnConnect = useSetSwitchOnConnect()
+  const isOn = usePanel().deviceSettings.switchOnConnect.includes(device.id)
+
+  return (
+    <>
+      <label className="field switch row-switch">
+        <span>Use for sound when it connects</span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={`Use ${device.name} for sound when it connects`}
+          checked={setSwitchOnConnect.isPending ? setSwitchOnConnect.variables.isOn : isOn}
+          disabled={setSwitchOnConnect.isPending}
+          onChange={(event) => setSwitchOnConnect.mutate({ deviceId: device.id, isOn: event.target.checked })}
+        />
+      </label>
+      {setSwitchOnConnect.isError && <p className="alert" role="alert">The change was not saved. Try again.</p>}
+    </>
+  )
+}
+
 const PairedRow = ({ device }: { device: WirelessDevice }) => {
   const [isConfirming, setIsConfirming] = useState(false)
+  const [isRenaming, setIsRenaming] = useState(false)
   const unpair = useUnpair()
 
   return (
@@ -110,11 +193,18 @@ const PairedRow = ({ device }: { device: WirelessDevice }) => {
         <strong title={device.name}>{device.name}</strong>
         <span className="battery">{device.isConnected ? 'Connected now' : describeLastConnected(device.lastConnected)}</span>
       </div>
-      {!isConfirming && (
-        <button type="button" className="action" aria-label={`Remove ${device.name}`} onClick={() => setIsConfirming(true)}>
-          Remove
-        </button>
+      {!isConfirming && !isRenaming && (
+        <div className="buttons">
+          <button type="button" className="action" aria-label={`Rename ${device.name}`} onClick={() => setIsRenaming(true)}>
+            Rename
+          </button>
+          <button type="button" className="action" aria-label={`Remove ${device.name}`} onClick={() => setIsConfirming(true)}>
+            Remove
+          </button>
+        </div>
       )}
+      {isRenaming && <RenameForm device={device} onClose={() => setIsRenaming(false)} />}
+      {hasAudio(device) && !isConfirming && !isRenaming && <SwitchOnConnectField device={device} />}
       {isConfirming && (
         <div className="confirm">
           <p>

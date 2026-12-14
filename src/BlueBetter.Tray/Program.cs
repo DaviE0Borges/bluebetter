@@ -16,7 +16,7 @@ internal static class Program
     {
         // Must come first: install, update and uninstall run this program and exit here.
         // Updates wait for the user's click, so a downloaded one is not applied on its own when the app opens.
-        VelopackApp.Build().SetAutoApplyOnStartup(false).OnBeforeUninstallFastCallback(_ => ForgetStartup()).Run();
+        VelopackApp.Build().SetAutoApplyOnStartup(false).OnBeforeUninstallFastCallback(_ => ForgetSystemEntries()).Run();
 
         using var onlyInstance = new Mutex(initiallyOwned: true, $@"Local\{AppName}", out var isFirst);
         if (!isFirst)
@@ -56,7 +56,9 @@ internal static class Program
         var settings = WindowsSettings.Load();
         using var audio = new WindowsAudio(settings);
         Action<Exception?, string> warn = (exception, problem) => Log.Warning(exception, "{Problem}", problem);
-        var wireless = new WindowsWireless(settings, warn);
+        Action<Exception?, string> fail = (exception, problem) => Log.Error(exception, "{Problem}", problem);
+        var deviceSettings = new DeviceSettingsStore(Path.Combine(folder, "devices.json"), warn);
+        var wireless = new NamedWireless(new WindowsWireless(settings, warn), deviceSettings);
         using var pairing = new WindowsPairing(warn);
         var preferences = new PreferencesStore(
             Path.Combine(folder, "preferences.json"), CreateStartup(), warn);
@@ -67,17 +69,18 @@ internal static class Program
         var source = VelopackUpdates.Create(() => exit());
         using var updates = source is null
             ? null
-            : new UpdateMonitor(source, TimeProvider.System, (exception, problem) => Log.Error(exception, "{Problem}", problem));
+            : new UpdateMonitor(source, TimeProvider.System, fail);
         var bridge = new Bridge(
-            audio, wireless, pairing, control, preferences,
+            audio, wireless, pairing, control, preferences, deviceSettings,
             new PlatformInfo("Windows", audio.Usages, HasTaskbarStrip: true),
             (exception, request) => Log.Error(exception, "{Request} failed", request.GetType().Name),
             updates);
 
         using var panel = new PanelWindow(bridge, Path.Combine(folder, "webview"), preferences.Current);
-        using var monitor = new DeviceMonitor(
-            wireless, TimeProvider.System, (exception, problem) => Log.Error(exception, "{Problem}", problem));
+        using var monitor = new DeviceMonitor(wireless, TimeProvider.System, fail);
         using var strip = new TaskbarStrip(monitor, panel, preferences.Current);
+        using var switcher = new SwitchOnConnect(audio, wireless, control, deviceSettings, TimeProvider.System, fail);
+        var alerts = new LowBatteryAlerts(() => preferences.Current, CreateNotifier(), fail);
 
         void ApplyPreferences() => strip.BeginInvoke(() =>
         {
@@ -93,12 +96,23 @@ internal static class Program
         UserPreferenceChangedEventHandler onSystemTheme = (_, _) => ApplyPreferences();
         SystemEvents.UserPreferenceChanged += onSystemTheme;
 
-        monitor.Changed += (_, _) => panel.NotifyChanged();
+        monitor.Changed += (_, _) =>
+        {
+            panel.NotifyChanged();
+            alerts.Check(monitor.Connected);
+            _ = switcher.UpdateAsync(monitor.Connected);
+        };
+        deviceSettings.Changed += (_, _) =>
+        {
+            panel.NotifyChanged();
+            monitor.Refresh();
+        };
         panel.ConnectionChanged += (_, _) => monitor.Refresh();
         audio.Changed += (_, _) =>
         {
             panel.NotifyChanged();
             monitor.Refresh();
+            _ = switcher.AudioChangedAsync();
         };
         monitor.Refresh();
 
@@ -117,14 +131,35 @@ internal static class Program
 
     private static WindowsStartup CreateStartup() => new(AppName, Application.ExecutablePath);
 
-    /// <summary>Only deletes the entry that points to this installation; another copy is left alone.</summary>
-    private static void ForgetStartup()
+    /// <summary>Without notifications the app still works; the battery stays visible on the taskbar.</summary>
+    private static INotifier CreateNotifier()
     {
+        try
+        {
+            return new WindowsNotifier(AppName, Path.Combine(AppContext.BaseDirectory, "bluebetter.ico"));
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Notifications are not available");
+            return new NoNotifier();
+        }
+    }
+
+    /// <summary>Only deletes the startup entry that points to this installation; another copy is left alone.</summary>
+    private static void ForgetSystemEntries()
+    {
+        WindowsNotifier.Forget();
+
         var startup = CreateStartup();
         if (startup.IsEnabled)
         {
             startup.IsEnabled = false;
         }
+    }
+
+    private sealed class NoNotifier : INotifier
+    {
+        public void Show(string title, string message) => Log.Information("Not shown: {Title}", title);
     }
 
     private static void ReportFatal(Exception exception)

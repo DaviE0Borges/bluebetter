@@ -16,6 +16,10 @@ BlueBetter shows connected Bluetooth devices and their battery level on the task
 - **Battery level** for each connected device, from the GATT Battery Service on BLE and the hands-free battery report on headsets.
 - **Connect and disconnect without unpairing.** Success is reported only after the system confirms the new state.
 - **Default audio endpoints drawn as cables.** Windows has separate defaults for media and communications, so it gets two cables; Linux has one per direction, so it gets one.
+- **Low battery notification**, once per device when it falls below the limit that turns it red, and again only after a charge.
+- **Switch the sound on connect.** A device you choose becomes the default output when it connects, and the previous output comes back when it leaves, unless you picked another one meanwhile.
+- **Reconnect in one click**, for a headset whose sound got stuck or silent.
+- **Names of your own** for paired devices. They are kept in BlueBetter; the system keeps its own name.
 - **Pairing with numeric comparison**, and removal of a single device.
 - **Light and dark themes**, accent colors and corner radius.
 

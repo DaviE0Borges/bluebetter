@@ -8,6 +8,7 @@ public enum ChangeResult
     NotConfirmed,
     Refused,
     Unreachable,
+    Invalid,
 }
 
 /// <summary>Validates, requests the change, and only calls it done once the system confirms it.</summary>
@@ -60,14 +61,30 @@ public sealed class DeviceControl(
                 return ChangeResult.Done;
             }
 
+            return device.CanToggle ? await ChangeConnectionAsync(device, isConnected, ct) : ChangeResult.NotSupported;
+        }, ct);
+
+    /// <summary>Disconnects and connects again in one go, for a device whose sound got stuck.</summary>
+    public Task<ChangeResult> ReconnectAsync(string deviceId, CancellationToken ct) =>
+        ExclusivelyAsync(async () =>
+        {
+            var devices = await wireless.ReadDevicesAsync(ct);
+            if (devices.FirstOrDefault(d => d.Id == deviceId) is not { } device)
+            {
+                return ChangeResult.DeviceUnavailable;
+            }
+
             if (!device.CanToggle)
             {
                 return ChangeResult.NotSupported;
             }
 
-            await wireless.RequestConnectionAsync(device, isConnected, ct);
-            return await ConfirmAsync(
-                () => wireless.IsSettledAsync(device, isConnected, ct), ConnectionTimeout, ConnectionInterval, ct);
+            if (device.IsConnected && await ChangeConnectionAsync(device, false, ct) is not ChangeResult.Done and var failed)
+            {
+                return failed;
+            }
+
+            return await ChangeConnectionAsync(device with { IsConnected = false }, true, ct);
         }, ct);
 
     public Task<ChangeResult> PairAsync(string deviceId, CancellationToken ct) =>
@@ -103,6 +120,13 @@ public sealed class DeviceControl(
         }, ct);
 
     public void Dispose() => _oneChangeAtATime.Dispose();
+
+    private async Task<ChangeResult> ChangeConnectionAsync(WirelessDevice device, bool isConnected, CancellationToken ct)
+    {
+        await wireless.RequestConnectionAsync(device, isConnected, ct);
+        return await ConfirmAsync(
+            () => wireless.IsSettledAsync(device, isConnected, ct), ConnectionTimeout, ConnectionInterval, ct);
+    }
 
     private AudioDevice? FindAudio(string deviceId) =>
         audio.ReadDevices().FirstOrDefault(d => string.Equals(d.Id, deviceId, StringComparison.OrdinalIgnoreCase));

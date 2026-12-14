@@ -24,6 +24,8 @@
     <ProjectReference Include="..\BlueBetter.Core\BlueBetter.Core.csproj" />
     <ProjectReference Include="..\BlueBetter.Windows\BlueBetter.Windows.csproj" />
     <Content Include="$(UiDist)**" LinkBase="ui" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Notifications show it next to the app name. -->
+    <Content Include="..\..\assets\bluebetter.ico" Link="bluebetter.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The WebView2 package references WPF even in a WinForms-only project. -->

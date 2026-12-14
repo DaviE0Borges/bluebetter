@@ -12,6 +12,7 @@ public sealed class DeviceMonitor : IDisposable
     private readonly Lock _gate = new();
     private bool _isReading;
     private bool _readAgain;
+    private bool _hasRead;
 
     public DeviceMonitor(IWirelessSystem wireless, TimeProvider clock, Action<Exception, string> reportProblem)
     {
@@ -61,8 +62,10 @@ public sealed class DeviceMonitor : IDisposable
             {
                 var devices = await _wireless.ReadDevicesAsync(_closing.Token);
                 List<WirelessDevice> connected = [.. devices.Where(d => d.IsConnected)];
-                if (!connected.SequenceEqual(Connected))
+                // The first reading is announced even when nothing is connected: it is where "before" starts.
+                if (!_hasRead || !connected.SequenceEqual(Connected))
                 {
+                    _hasRead = true;
                     Connected = connected;
                     Changed?.Invoke(this, EventArgs.Empty);
                 }

@@ -19,6 +19,12 @@ internal static class BluetoothAudio
     public static bool HasActiveOutput(Guid containerId, Action<Exception?, string> reportProblem) =>
         Find(EDataFlow.eRender, DEVICE_STATE.DEVICE_STATE_ACTIVE, reportProblem).Any(e => e.ContainerId == containerId);
 
+    public static HashSet<string> ReadActiveEndpointIds(Guid containerId, Action<Exception?, string> reportProblem) =>
+        Find(EDataFlow.eAll, DEVICE_STATE.DEVICE_STATE_ACTIVE, reportProblem)
+            .Where(e => e.ContainerId == containerId)
+            .Select(e => WindowsAudio.ReadId(e.Endpoint))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     public static void RequestConnect(Guid containerId, Action<Exception?, string> reportProblem)
     {
         var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();

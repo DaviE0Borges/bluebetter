@@ -210,6 +210,18 @@ public sealed class KeepsPreferences : IDisposable
         Assert.Single(_problems);
     }
 
+    [Fact]
+    public void ReadsAFileFromBeforeTheLowBatteryNotification()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(
+            PreferencesFile,
+            """{"theme":"light","accentColor":"#4f7fb8","callsColor":"#d9825f","cornerRadius":22,"showPercent":true,"lowBatteryPercent":20,"hideInFullScreen":false,"startWithSystem":false}""");
+
+        Assert.Equal(Preferences.Default with { Theme = ThemeMode.Light }, Open().Current);
+        Assert.Empty(_problems);
+    }
+
     public static TheoryData<Preferences> Invalid =>
     [
         Preferences.Default with { AccentColor = "red" },
@@ -263,10 +275,12 @@ public sealed class SpeaksTheContract
                     new("o", "Y", DeviceKind.Other, false, false, null),
                 ],
                 Sample,
+                new DeviceSettings(new Dictionary<string, string> { ["w"] = "My X" }, ["w"]),
                 new PlatformInfo("Linux", [AudioUsage.General], false),
                 "0.4.0")),
             new ChangeDone("2"),
             new RequestFailed("3", BridgeFailure.NotConfirmed),
+            new RequestFailed("4", BridgeFailure.Invalid),
             new DevicesChanged(),
             new DiscoveryChanged(new Discovery(true, [new("n", "New", DeviceKind.Headphones)])),
             new PairingPrompted(new PairingPrompt("New", "012345", true)),
@@ -292,6 +306,10 @@ public sealed class SpeaksTheContract
                 new AnswerPairing("7", true),
                 new Unpair("8", "w"),
                 new InstallUpdate("9"),
+                new Reconnect("10", "w"),
+                new RenameDevice("11", "w", "My X"),
+                new RenameDevice("12", "w", null),
+                new SetSwitchOnConnect("13", "w", true),
             ],
             Load("requests.json").Select(r => BridgeJson.ReadRequest(r!.ToJsonString())));
 
@@ -316,6 +334,7 @@ public sealed class SpeaksTheContract
         var bridge = new Bridge(
             new BrokenAudio(), wireless, pairing,
             new DeviceControl(new BrokenAudio(), wireless, pairing, TimeProvider.System), preferences,
+            new DeviceSettingsStore(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), (_, _) => { }),
             new PlatformInfo("Test", [], false),
             (exception, _) => reported.Add(exception));
 

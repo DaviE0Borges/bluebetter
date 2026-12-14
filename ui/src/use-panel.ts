@@ -77,6 +77,16 @@ export const useSetConnected = () =>
 
 export const useUnpair = () => useChange('unpair', (bridge, deviceId: string) => bridge.unpair(deviceId))
 
+export const useReconnect = () => useChange('reconnect', (bridge, deviceId: string) => bridge.reconnect(deviceId))
+
+export const useRenameDevice = () =>
+  useChange('renameDevice', (bridge, change: { deviceId: string; name: string | null }) =>
+    bridge.renameDevice(change.deviceId, change.name))
+
+export const useSetSwitchOnConnect = () =>
+  useChange('setSwitchOnConnect', (bridge, change: { deviceId: string; isOn: boolean }) =>
+    bridge.setSwitchOnConnect(change.deviceId, change.isOn))
+
 export const useInstallUpdate = () => useChange('installUpdate', (bridge, _: void) => bridge.installUpdate())
 
 export const useSetDiscovery = () =>

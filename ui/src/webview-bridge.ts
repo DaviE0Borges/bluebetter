@@ -32,6 +32,9 @@ export type BridgeRequest =
   | { type: 'answerPairing'; requestId: string; isAccepted: boolean }
   | { type: 'unpair'; requestId: string; deviceId: string }
   | { type: 'installUpdate'; requestId: string }
+  | { type: 'reconnect'; requestId: string; deviceId: string }
+  | { type: 'renameDevice'; requestId: string; deviceId: string; name: string | null }
+  | { type: 'setSwitchOnConnect'; requestId: string; deviceId: string; isOn: boolean }
 
 export type WebViewHost = {
   postMessage: (message: string) => void
@@ -121,6 +124,15 @@ export const createWebViewBridge = (host: WebViewHost): Bridge => {
     },
     installUpdate: async () => {
       await ask((requestId) => ({ type: 'installUpdate', requestId }))
+    },
+    reconnect: async (deviceId) => {
+      await ask((requestId) => ({ type: 'reconnect', requestId, deviceId }))
+    },
+    renameDevice: async (deviceId, name) => {
+      await ask((requestId) => ({ type: 'renameDevice', requestId, deviceId, name }))
+    },
+    setSwitchOnConnect: async (deviceId, isOn) => {
+      await ask((requestId) => ({ type: 'setSwitchOnConnect', requestId, deviceId, isOn }))
     },
   }
 }

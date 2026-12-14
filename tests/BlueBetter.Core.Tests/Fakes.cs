@@ -26,10 +26,23 @@ internal sealed class FakeAudio : IAudioSystem
         Requests++;
         if (Obeys)
         {
-            Devices[Devices.FindIndex(d => d.Id == device.Id)] = device with { DefaultFor = [.. device.DefaultFor, usage] };
+            // A use has one default per direction: the device that had it loses it.
+            for (var i = 0; i < Devices.Count; i++)
+            {
+                var current = Devices[i];
+                if (current.Flow == device.Flow)
+                {
+                    List<AudioUsage> others = [.. current.DefaultFor.Where(u => u != usage)];
+                    Devices[i] = current with { DefaultFor = current.Id == device.Id ? [.. others, usage] : others };
+                }
+            }
+
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    public string DefaultOutput(AudioUsage usage) =>
+        Devices.Single(d => d.Flow == AudioFlow.Output && d.DefaultFor.Contains(usage)).Id;
 }
 
 internal sealed class FakeWireless : IWirelessSystem
@@ -67,6 +80,41 @@ internal sealed class FakeWireless : IWirelessSystem
 
     public Task<bool> IsSettledAsync(WirelessDevice device, bool isConnected, CancellationToken ct) =>
         Task.FromResult(SettlesAfter is { } limit && _checks++ >= limit);
+
+    /// <summary>Audio endpoint id to the id of the device it belongs to.</summary>
+    public Dictionary<string, string> AudioOwners { get; } = [];
+
+    public IReadOnlyList<AudioDevice> FindAudio(WirelessDevice device, IReadOnlyList<AudioDevice> audio) =>
+        [.. audio.Where(a => AudioOwners.GetValueOrDefault(a.Id) == device.Id)];
+}
+
+internal sealed class FakeNotifier : INotifier
+{
+    public List<string> Shown { get; } = [];
+
+    public bool Fails { get; init; }
+
+    public void Show(string title, string message)
+    {
+        if (Fails)
+        {
+            throw new InvalidOperationException("no notifications here");
+        }
+
+        Shown.Add($"{title} | {message}");
+    }
+}
+
+/// <summary>Clock moved by hand.</summary>
+internal sealed class ManualClock : TimeProvider
+{
+    private long _ticks;
+
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+    public override long GetTimestamp() => Interlocked.Read(ref _ticks);
+
+    public void Advance(TimeSpan by) => Interlocked.Add(ref _ticks, by.Ticks);
 }
 
 internal sealed class FakePairing(FakeWireless wireless) : IPairingSystem

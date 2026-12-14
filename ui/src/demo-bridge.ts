@@ -4,6 +4,7 @@ const NEARBY: Discovery['devices'] = [{ id: 'keyboard', name: 'Keyboard K1', kin
 
 const INITIAL: Panel = {
   preferences: DEFAULT_PREFERENCES,
+  deviceSettings: { names: {}, switchOnConnect: [] },
   readyVersion: null,
   platform: { name: 'Windows', audioUsages: ['general', 'communications'], hasTaskbarStrip: true },
   wireless: [
@@ -75,6 +76,24 @@ export const createDemoBridge = (delayMs = 350): Bridge => {
     unpair: async (deviceId) => {
       await wait(delayMs)
       panel = { ...panel, wireless: panel.wireless.filter((device) => device.id !== deviceId) }
+    },
+    reconnect: async () => {
+      await wait(delayMs * 3)
+    },
+    renameDevice: async (deviceId, name) => {
+      const { [deviceId]: _, ...others } = panel.deviceSettings.names
+      const names = name === null ? others : { ...others, [deviceId]: name }
+      const systemName = (id: string) => INITIAL.wireless.find((device) => device.id === id)?.name
+      panel = {
+        ...panel,
+        deviceSettings: { ...panel.deviceSettings, names },
+        wireless: panel.wireless.map((device) =>
+          device.id === deviceId ? { ...device, name: name ?? systemName(deviceId) ?? device.name } : device),
+      }
+    },
+    setSwitchOnConnect: async (deviceId, isOn) => {
+      const others = panel.deviceSettings.switchOnConnect.filter((id) => id !== deviceId)
+      panel = { ...panel, deviceSettings: { ...panel.deviceSettings, switchOnConnect: isOn ? [...others, deviceId] : others } }
     },
   }
 }

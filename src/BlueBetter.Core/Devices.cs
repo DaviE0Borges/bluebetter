@@ -60,4 +60,7 @@ public interface IWirelessSystem
 
     /// <summary>The device really is in the requested state, including ready to play sound if it is an audio device.</summary>
     Task<bool> IsSettledAsync(WirelessDevice device, bool isConnected, CancellationToken ct);
+
+    /// <summary>The device's own endpoints among the ones given; none for a device without audio.</summary>
+    IReadOnlyList<AudioDevice> FindAudio(WirelessDevice device, IReadOnlyList<AudioDevice> audio);
 }

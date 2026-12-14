@@ -23,6 +23,9 @@ const Glyph = ({ path }: { path: string }) => (
   </svg>
 )
 
+const RECONNECT_PATH = 'M20 11a8 8 0 0 0-14.500-4.500M4 4v3h3M4 13a8 8 0 0 0 14.500 4.500M20 20v-3h-3'
+
+export const ReconnectIcon = () => <Glyph path={RECONNECT_PATH} />
 export const KindIcon = ({ kind }: { kind: DeviceKind }) => <Glyph path={KIND_PATHS[kind]} />
 export const UsageIcon = ({ usage, flow }: { usage: AudioUsage; flow: AudioFlow }) => (
   <Glyph path={flow === 'input' && usage === 'general' ? MICROPHONE_PATH : USAGE_PATHS[usage]} />

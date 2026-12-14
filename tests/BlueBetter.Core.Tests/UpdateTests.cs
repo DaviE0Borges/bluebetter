@@ -110,6 +110,7 @@ public sealed class UpdatesItself : IDisposable
             new FakeAudio(), wireless, pairing,
             new DeviceControl(new FakeAudio(), wireless, pairing, TimeProvider.System),
             new PreferencesStore(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), new FakeStartup(), (_, _) => { }),
+            new DeviceSettingsStore(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), (_, _) => { }),
             new PlatformInfo("Test", [], false), (_, _) => { }, updates);
         async Task<string?> Offer(Bridge bridge) =>
             Assert.IsType<PanelRead>(await bridge.HandleAsync(new ReadPanel("1"), default)).Panel.ReadyVersion;

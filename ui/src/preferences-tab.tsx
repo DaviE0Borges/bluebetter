@@ -123,10 +123,14 @@ export const PreferencesTab = ({ preferences }: { preferences: Preferences }) =>
         value={preferences.cornerRadius} onChange={(cornerRadius) => change({ cornerRadius })}
       />
       <RangeField
-        label="Show battery in red below" unit="%" min={5} max={50}
+        label="Low battery below" unit="%" min={5} max={50}
         value={preferences.lowBatteryPercent} onChange={(lowBatteryPercent) => change({ lowBatteryPercent })}
       />
 
+      <SwitchField
+        label="Notify when the battery is low"
+        isOn={preferences.notifyLowBattery} onChange={(notifyLowBattery) => change({ notifyLowBattery })}
+      />
       <SwitchField
         label={hasTaskbarStrip ? 'Show percentage on the taskbar' : 'Show percentage in the tray'}
         isOn={preferences.showPercent} onChange={(showPercent) => change({ showPercent })}
@@ -147,7 +151,12 @@ export const PreferencesTab = ({ preferences }: { preferences: Preferences }) =>
       <button
         type="button"
         className="action reset"
-        onClick={() => change({ ...DEFAULT_PREFERENCES, startWithSystem: preferences.startWithSystem })}
+        onClick={() =>
+          change({
+            ...DEFAULT_PREFERENCES,
+            startWithSystem: preferences.startWithSystem,
+            notifyLowBattery: preferences.notifyLowBattery,
+          })}
       >
         Restore default look
       </button>

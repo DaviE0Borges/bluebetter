@@ -7,8 +7,13 @@ const audioFlow = z.enum(['output', 'input'])
 const deviceKind = z.enum(['headphones', 'speaker', 'mouse', 'keyboard', 'gamepad', 'phone', 'other'])
 const themeMode = z.enum(['system', 'dark', 'light'])
 export const failureReasonSchema = z.enum([
-  'deviceUnavailable', 'notSupported', 'notConfirmed', 'refused', 'unreachable', 'unexpected',
+  'deviceUnavailable', 'notSupported', 'notConfirmed', 'refused', 'unreachable', 'invalid', 'unexpected',
 ])
+
+/** Same rule as DeviceSettings.IsValidName in the app. */
+export const MAX_NAME_LENGTH = 40
+export const isValidName = (name: string) =>
+  name.length >= 1 && name.length <= MAX_NAME_LENGTH && name === name.trim() && !/\p{Cc}/u.test(name)
 
 const preferencesSchema = z.object({
   theme: themeMode,
@@ -19,6 +24,7 @@ const preferencesSchema = z.object({
   lowBatteryPercent: z.number().int().min(5).max(50),
   hideInFullScreen: z.boolean(),
   startWithSystem: z.boolean(),
+  notifyLowBattery: z.boolean(),
 })
 
 export const panelSchema = z.object({
@@ -37,6 +43,12 @@ export const panelSchema = z.object({
     }),
   ),
   preferences: preferencesSchema,
+  deviceSettings: z.object({
+    /** Names given in BlueBetter, by device id; the system keeps its own. */
+    names: z.record(z.string(), z.string()),
+    /** Devices that become the default output when they connect. */
+    switchOnConnect: z.array(z.string()),
+  }),
   /** What the platform supports, so the panel offers only what works there. */
   platform: z.object({ name: z.string(), audioUsages: z.array(audioUsage), hasTaskbarStrip: z.boolean() }),
   /** New version waiting for a restart. */
@@ -56,6 +68,7 @@ export type Panel = z.infer<typeof panelSchema>
 export type AudioDevice = Panel['audio'][number]
 export type WirelessDevice = Panel['wireless'][number]
 export type Preferences = z.infer<typeof preferencesSchema>
+export type DeviceSettings = Panel['deviceSettings']
 export type Discovery = z.infer<typeof discoverySchema>
 export type PairingPrompt = z.infer<typeof pairingPromptSchema>
 export type AudioUsage = z.infer<typeof audioUsage>
@@ -73,6 +86,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   lowBatteryPercent: 20,
   hideInFullScreen: false,
   startWithSystem: false,
+  notifyLowBattery: true,
 }
 
 /** Notifications the panel did not ask for. */
@@ -97,4 +111,9 @@ export type Bridge = {
   answerPairing: (isAccepted: boolean) => Promise<void>
   unpair: (deviceId: string) => Promise<void>
   installUpdate: () => Promise<void>
+  /** Disconnects and connects again, for a device whose sound got stuck. */
+  reconnect: (deviceId: string) => Promise<void>
+  /** Null brings back the name the system gives it. */
+  renameDevice: (deviceId: string, name: string | null) => Promise<void>
+  setSwitchOnConnect: (deviceId: string, isOn: boolean) => Promise<void>
 }

@@ -19,7 +19,8 @@ public sealed partial record Preferences(
     bool ShowPercent,
     int LowBatteryPercent,
     bool HideInFullScreen,
-    bool StartWithSystem)
+    bool StartWithSystem,
+    bool NotifyLowBattery = true)
 {
     public static readonly Preferences Default =
         new(ThemeMode.Dark, "#4f7fb8", "#d9825f", 22, true, 20, false, false);
@@ -84,11 +85,7 @@ public sealed class PreferencesStore
                 _startup.IsEnabled = preferences.StartWithSystem;
             }
 
-            // Atomic swap: a crash mid-write must not corrupt the file.
-            Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-            var temporary = _file + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(preferences, JsonOptions));
-            File.Move(temporary, _file, overwrite: true);
+            JsonFile.Write(_file, preferences, JsonOptions);
             _saved = preferences;
         }
 

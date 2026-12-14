@@ -38,6 +38,23 @@ public sealed class BluetoothTests : IAsyncLifetime, IDisposable
         (await _wireless.ReadDevicesAsync(default)).Single(d => d.Id == PathOf(address));
 
     [Fact]
+    public async Task FindsTheAudioOfADeviceByItsAddress()
+    {
+        AudioDevice[] audio =
+        [
+            new("bluez_output.AA_BB_CC_00_00_01.1", "Headset", AudioFlow.Output, []),
+            new("bluez_input.AA_BB_CC_00_00_01.0", "Headset", AudioFlow.Input, []),
+            new("bluez_sink.AA_BB_CC_00_00_09.a2dp_sink", "Other headset", AudioFlow.Output, []),
+            new("one", "Output one", AudioFlow.Output, []),
+        ];
+
+        Assert.Equal(
+            ["bluez_output.AA_BB_CC_00_00_01.1", "bluez_input.AA_BB_CC_00_00_01.0"],
+            _wireless.FindAudio(await FindAsync(Headset), audio).Select(a => a.Id));
+        Assert.Empty(_wireless.FindAudio(await FindAsync(Headset) with { Id = "/org/bluez/hci0" }, audio));
+    }
+
+    [Fact]
     public async Task ListsPairedDevicesOnlyConnectedFirst()
     {
         await _fake.AddAsync(Nearby, "Stranger", "phone", nearby: true);
